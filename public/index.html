@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f111a" />
-  <title>Code → Video v4.4 · DMsDev Studio</title>
+  <title>Code → Video v4.4.1 · DMsDev Studio</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="style.css" />
@@ -46,7 +46,7 @@
         </span>
         <span class="dev3d-label">DMsDev</span>
       </div>
-      <span class="badge badge-v36">v4.4 · Studio</span>
+      <span class="badge badge-v36">v4.4.1 · Studio</span>
     </div>
   </header>
 
@@ -238,6 +238,17 @@
             <button id="btnScanDrive" class="btn primary small">Scan Folder Drive</button>
           </div>
           <p class="hint">Tanpa API Key pun file yang sudah terpetakan otomatis dicari selama akses file diset <b>Siapa saja yang memiliki link</b>.</p>
+        <details class="help-box">
+          <summary>Cara pakai &amp; menghubungkan Google Drive</summary>
+          <div class="help-box-body">
+            <div><strong>Fungsinya:</strong> otomatis mengunduh aset 3D (<code>.glb</code>) dan langit/pencahayaan (<code>.hdr</code>) dari folder Drive milikmu saat render dimulai, jadi memori HP tetap lega.</div>
+            <ol>
+              <li>Buat folder di Google Drive (misal <code>cinema3d_assets</code>), upload file <code>.glb</code> / <code>.hdr</code>, lalu atur akses menjadi <b>Siapa saja yang memiliki link</b>.</li>
+              <li>Buka folder itu di browser/Drive, salin <b>Folder ID</b> (kode acak setelah <code>/folders/</code> di URL).</li>
+              <li>Tempel Folder ID di kolom atas → tekan <b>Simpan Pengaturan</b>. (API Key opsional, hanya perlu kalau ingin tombol <b>Scan Folder Drive</b> mendata semua file otomatis.)</li>
+            </ol>
+          </div>
+        </details>
         </div>
         <div id="driveSyncMsg" class="toast hidden"></div>
       </div>
@@ -258,6 +269,17 @@
             <button id="btnFetchDrive" class="btn primary small">Ambil</button>
           </div>
         </div>
+        <details class="help-box">
+          <summary>Apa itu Cache Aset Lokal &amp; cara pakainya?</summary>
+          <div class="help-box-body">
+            <div><strong>Fungsinya:</strong> menyimpan model 3D (<code>.glb</code>) atau langit (<code>.hdr</code>) langsung di folder <code>public/models/</code> Termux agar preview dan render jauh lebih cepat &amp; bisa jalan offline.</div>
+            <ul>
+              <li><b>Upload dari HP:</b> pilih file <code>.glb</code>/<code>.hdr</code> dari memori HP untuk langsung dipakai di Story JSON.</li>
+              <li><b>Tambah file Drive manual:</b> tempel link atau ID satu file Drive + beri nama file (contoh: <code>mobil.glb</code>), lalu tekan <b>Ambil</b>.</li>
+              <li>Setelah tersimpan, panggil di Story JSON dengan <code>{"type":"glb","file":"models/mobil.glb"}</code>.</li>
+            </ul>
+          </div>
+        </details>
         <div id="modelsList" class="models-list"></div>
         <div id="modelsMsg" class="toast hidden"></div>
       </div>
@@ -339,7 +361,7 @@
     <!-- TAB 6: DOCS -->
     <section id="tab-docs" class="tab-panel">
       <div class="card">
-        <div class="card-title">Panduan Cepat Semua Fitur · v4.4</div>
+        <div class="card-title">Panduan Cepat Semua Fitur · v4.4.1</div>
         <ul class="guide-list">
           <li><strong>Render:</strong> Pilih mode 3D/2D, atur kecepatan preview, pilih Preset (540p / 720p / 1080p), lalu klik <em>Render MP4</em>. Render punya fitur <em>checkpoint</em> sehingga aman saat pindah aplikasi.</li>
           <li><strong>3D:</strong> Ubah scene lewat <em>Story JSON</em> (mendukung <code>street</code>, <code>lamp</code>, <code>car</code>, <code>tree</code>, <code>rock</code>, <code>particles</code>, <code>glb</code>, <code>hdri</code>).</li>

@@ -984,3 +984,65 @@ input[type="checkbox"]:checked::after,
 .toast {
   border-radius: 12px;
 }
+
+/* === v4.4.1 Crisp Pill Buttons (.link-btn) & Inline Help Accordions === */
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 11px !important;
+  border-radius: 999px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+  color: var(--accent-text) !important;
+  background: rgba(15, 23, 42, 0.72) !important;
+  border: 1px solid var(--accent-border) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.18s ease, box-shadow 0.18s ease;
+  white-space: nowrap;
+}
+.link-btn:active {
+  transform: scale(0.95);
+  background: var(--accent-soft) !important;
+  box-shadow: 0 0 12px var(--accent-soft) !important;
+}
+.help-box {
+  margin-top: 10px;
+  border-radius: 11px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(9, 13, 24, 0.62);
+  overflow: hidden;
+}
+.help-box summary {
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-text);
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  user-select: none;
+}
+.help-box summary::-webkit-details-marker { display: none; }
+.help-box summary::after {
+  content: "▾";
+  font-size: 12px;
+  opacity: 0.85;
+  transition: transform 0.18s ease;
+}
+.help-box[open] summary::after { transform: rotate(180deg); }
+.help-box-body {
+  padding: 0 12px 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #cbd5e1;
+}
+.help-box-body ol, .help-box-body ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.help-box-body li { margin-bottom: 4px; }
