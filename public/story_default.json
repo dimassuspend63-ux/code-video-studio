@@ -1,0 +1,192 @@
+{
+  "title": "Demo 3D — Balap Kota Malam",
+  "width": 720,
+  "height": 1280,
+  "fps": 24,
+  "quality": "pro",
+  "letterbox": 0,
+  "bloom": true,
+  "bloomStrength": 0.32,
+  "words_per_caption": 4,
+  "caption_accent": "#38bdf8",
+  "fade_in": 0.0,
+  "fade_out": 0.45,
+  "world": {
+    "sky": "night",
+    "city": true,
+    "exposure": 0.98,
+    "props": [
+      {
+        "type": "street",
+        "pos": [
+          0,
+          0,
+          -24
+        ],
+        "w": 11,
+        "l": 120,
+        "color": 1448484,
+        "railing": true
+      },
+      {
+        "type": "lamp",
+        "pos": [
+          -5.2,
+          0,
+          2
+        ],
+        "arm": 1.6,
+        "color": 3718648,
+        "intensity": 12,
+        "light": true
+      },
+      {
+        "type": "lamp",
+        "pos": [
+          5.2,
+          0,
+          -8
+        ],
+        "arm": -1.6,
+        "color": 16764010,
+        "intensity": 10,
+        "light": true
+      },
+      {
+        "type": "lamp",
+        "pos": [
+          -5.2,
+          0,
+          -18
+        ],
+        "arm": 1.6,
+        "color": 3718648,
+        "intensity": 12,
+        "light": false
+      },
+      {
+        "type": "lamp",
+        "pos": [
+          5.2,
+          0,
+          -28
+        ],
+        "arm": -1.6,
+        "color": 12616956,
+        "intensity": 12,
+        "light": false
+      },
+      {
+        "type": "lamp",
+        "pos": [
+          -5.2,
+          0,
+          -38
+        ],
+        "arm": 1.6,
+        "color": 3718648,
+        "intensity": 12,
+        "light": false
+      },
+      {
+        "type": "lamp",
+        "pos": [
+          5.2,
+          0,
+          -48
+        ],
+        "arm": -1.6,
+        "color": 16764010,
+        "intensity": 10,
+        "light": false
+      },
+      {
+        "type": "car",
+        "pos": [
+          -2.1,
+          0,
+          4
+        ],
+        "color": 959977,
+        "accent": 3718648,
+        "speed": 9.5,
+        "zMin": -46,
+        "zMax": 14,
+        "lights": true
+      },
+      {
+        "type": "car",
+        "pos": [
+          2.2,
+          0,
+          -10
+        ],
+        "color": 14753096,
+        "accent": 16007006,
+        "speed": 11.2,
+        "zMin": -46,
+        "zMax": 14,
+        "lights": true
+      },
+      {
+        "type": "particles"
+      }
+    ]
+  },
+  "actors": {},
+  "shots": [
+    {
+      "dur": 4.5,
+      "cam": {
+        "from": [
+          3.8,
+          2.2,
+          11.5
+        ],
+        "to": [
+          -2.8,
+          1.5,
+          -2.5
+        ],
+        "lookFrom": [
+          0,
+          0.85,
+          -8
+        ],
+        "lookTo": [
+          0,
+          0.85,
+          -20
+        ]
+      },
+      "dayBadge": "3D STUDIO · v4.2",
+      "caption": "Jalanan kota malam dengan dua mobil sport 3D."
+    },
+    {
+      "dur": 4.5,
+      "cam": {
+        "from": [
+          -4.4,
+          2.8,
+          -1.5
+        ],
+        "to": [
+          2.6,
+          1.35,
+          -18
+        ],
+        "lookFrom": [
+          0.2,
+          0.9,
+          -14
+        ],
+        "lookTo": [
+          -0.3,
+          0.8,
+          -32
+        ]
+      },
+      "caption": "Render MP4 langsung dari HP tanpa file GLB tambahan."
+    }
+  ]
+}

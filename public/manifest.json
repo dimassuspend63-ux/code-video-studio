@@ -1,0 +1,17 @@
+{
+  "name": "Code -> Video",
+  "short_name": "CodeVideo",
+  "description": "Buat video MP4 dari kode JavaScript Canvas langsung di HP via Termux & FFmpeg.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0c0e18",
+  "theme_color": "#0f111a",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

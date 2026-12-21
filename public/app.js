@@ -1,0 +1,1174 @@
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let activeJobId = "";
+  let activeAbort = null;
+  let wakeLock = null;
+  let keepAliveCtx = null;
+  let keepAliveOsc = null;
+  let resumeJob = null;
+
+  function startKeepAliveAudio() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!keepAliveCtx) keepAliveCtx = new AC();
+      if (keepAliveCtx.state === "suspended") keepAliveCtx.resume().catch(() => {});
+      if (keepAliveOsc) return;
+      const osc = keepAliveCtx.createOscillator();
+      const gain = keepAliveCtx.createGain();
+      gain.gain.value = 0.0001;
+      osc.frequency.value = 40;
+      osc.connect(gain);
+      gain.connect(keepAliveCtx.destination);
+      osc.start();
+      keepAliveOsc = osc;
+    } catch (_) {}
+  }
+
+  function stopKeepAliveAudio() {
+    try {
+      if (keepAliveOsc) { keepAliveOsc.stop(); keepAliveOsc.disconnect(); keepAliveOsc = null; }
+    } catch (_) {}
+  }
+
+  async function checkPendingJobs() {
+    try {
+      const r = await fetch("/api/render/jobs");
+      if (!r.ok) return;
+      const d = await r.json();
+      const banner = $("resumeBanner");
+      if (!banner) return;
+      const job = (d.jobs || []).find((j) => j.nextFrame > 0 && (!j.total || j.nextFrame < j.total));
+      if (!job) {
+        banner.classList.add("hidden");
+        resumeJob = null;
+        return;
+      }
+      resumeJob = job;
+      const txt = job.total
+        ? `Render tersimpan: Frame ${job.nextFrame} / ${job.total} (${Math.round((job.nextFrame / job.total) * 100)}%).`
+        : `Render tersimpan: ${job.nextFrame} frame di Termux.`;
+      $("resumeText").textContent = txt;
+      banner.classList.remove("hidden");
+    } catch (_) {}
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && state.isRendering && "wakeLock" in navigator) {
+      navigator.wakeLock.request("screen").then((l) => { if (state.isRendering) wakeLock = l; }).catch(() => {});
+    }
+  });
+
+  function escapeHtml(s) {
+    return String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function setRenderLocked(locked) {
+    document.querySelectorAll(".chip-row .chip").forEach((b) => (b.disabled = locked));
+    for (const id of [
+      "btnC3dApply", "btnC3dLoadDefault", "btnC3dImport",
+      "btnPickAudio", "btnClearAudio", "customDuration", "btnUnifiedRender",
+      "btnUnifiedPlay", "c3dScrub", "btnReset", "btnPropsDefault",
+      "btnImport", "templateSelect", "codeEditor"
+    ]) {
+      if ($(id)) $(id).disabled = locked;
+    }
+    document.querySelectorAll("#propsList input, #propsList select, #propsList textarea").forEach((el) => {
+      el.disabled = locked;
+    });
+  }
+
+  async function acquireWakeLock() {
+    try {
+      if ("wakeLock" in navigator) {
+        const lock = await navigator.wakeLock.request("screen");
+        if (state.isRendering) wakeLock = lock;
+        else lock.release().catch(() => {});
+      }
+    } catch (_) {}
+  }
+
+  function releaseWakeLock() {
+    try {
+      if (wakeLock) { wakeLock.release(); wakeLock = null; }
+    } catch (_) {}
+  }
+
+  // ---------- Unified State ----------
+  let renderMode = "3d"; // "3d" | "2d"
+  let c3d = null;
+  let c3dPlaying = false;
+  let c3dRaf = null;
+  let c3dTime = 0;
+  let c3dLastTs = 0;
+
+  const state = {
+    templateKey: "partikel",
+    propsDefs: [],
+    propsValues: {},
+    settings: { resolution: 720, ratio: "1:1", quality: "medium", fps: 24, duration: 5 },
+    audioFile: null,
+    previewRaf: null,
+    isPreviewing: false,
+    isRendering: false,
+    cancelRequested: false,
+  };
+
+  function showMsg(id, msg, isError = false) {
+    const el = $(id);
+    if (!el) return;
+    el.textContent = msg;
+    el.className = isError ? "toast error" : "toast";
+    el.classList.remove("hidden");
+  }
+
+  function showToast(msg, isError = false) {
+    showMsg("renderMsg", msg, isError);
+  }
+
+  function updateC3dTimeUI() {
+    if (!c3d || !c3d.story) return;
+    $("renderModeTime").textContent = `${c3dTime.toFixed(1)}s / ${c3d.totalDuration.toFixed(1)}s`;
+    $("c3dScrub").max = String(c3d.totalDuration.toFixed(2));
+    $("c3dScrub").value = String(c3dTime.toFixed(2));
+  }
+
+  function stopAllPlay() {
+    c3dPlaying = false;
+    if (c3dRaf) cancelAnimationFrame(c3dRaf);
+    c3dRaf = null;
+    state.isPreviewing = false;
+    if (state.previewRaf) cancelAnimationFrame(state.previewRaf);
+    state.previewRaf = null;
+    $("btnUnifiedPlay").textContent = "Play";
+  }
+
+  function setRenderMode(mode) {
+    stopAllPlay();
+    renderMode = mode === "2d" ? "2d" : "3d";
+    document.querySelectorAll('.chip-row[data-group="renderMode"] .chip').forEach((b) => {
+      b.classList.toggle("active", b.dataset.value === renderMode);
+    });
+    const is3d = renderMode === "3d";
+    $("c3dCanvas").classList.toggle("hidden", !is3d);
+    $("c3dScrub").classList.toggle("hidden", !is3d);
+    $("renderModeTime").classList.toggle("hidden", !is3d);
+    $("previewCanvas").classList.toggle("hidden", is3d);
+    $("settings2dOnly").classList.toggle("hidden", is3d);
+
+    if (is3d) {
+      if (c3d && c3d.story) c3d.renderAt(c3dTime);
+    } else {
+      try { drawSingleFrame(0); } catch (_) {}
+    }
+    updateSummary();
+  }
+
+  function toggleUnifiedPlay() {
+    if (c3dPlaying || state.isPreviewing) {
+      stopAllPlay();
+      return;
+    }
+    if (renderMode === "3d") {
+      if (!c3d || !c3d.story) return;
+      c3dPlaying = true;
+      $("btnUnifiedPlay").textContent = "Pause";
+      c3dLastTs = performance.now();
+      const tick = (now) => {
+        if (!c3dPlaying) return;
+        const dt = (now - c3dLastTs) / 1000;
+        c3dLastTs = now;
+        c3dTime += dt * (window.__cvPreviewSpeed || 1);
+        if (c3dTime >= c3d.totalDuration) c3dTime = 0;
+        c3d.renderAt(c3dTime);
+        updateC3dTimeUI();
+        c3dRaf = requestAnimationFrame(tick);
+      };
+      c3dRaf = requestAnimationFrame(tick);
+    } else {
+      let fn;
+      try { fn = compileComposition($("codeEditor").value); } catch (err) { showToast("Error kode: " + err.message, true); return; }
+      $("renderMsg").classList.add("hidden");
+      state.isPreviewing = true;
+      $("btnUnifiedPlay").textContent = "Stop";
+      const start = performance.now();
+      const loop = (now) => {
+        if (!state.isPreviewing) return;
+        const elapsed = (((now - start) / 1000) * (window.__cvPreviewSpeed || 1)) % state.settings.duration;
+        try { drawSingleFrame(Math.floor(elapsed * state.settings.fps), $("previewCanvas"), fn); } catch (err) { stopAllPlay(); showToast("Error: " + err.message, true); return; }
+        state.previewRaf = requestAnimationFrame(loop);
+      };
+      state.previewRaf = requestAnimationFrame(loop);
+    }
+  }
+
+  // ---------- Google Drive Auto-Sync Helpers ----------
+  function collectStoryAssetFiles(storyObj) {
+    const files = new Set();
+    if (storyObj?.world?.hdri) files.add(storyObj.world.hdri);
+    for (const p of storyObj?.world?.props || []) {
+      if (p.type === "glb" && p.file) files.add(p.file);
+    }
+    for (const a of Object.values(storyObj?.actors || {})) {
+      if (a.style === "glb" && a.model) files.add(a.model);
+    }
+    return Array.from(files);
+  }
+
+  async function ensureDriveAssetsForStory(storyObj) {
+    const autoOn = $("driveAutoSync")?.checked !== false;
+    if (!autoOn) return { fetched: [], cached: [], failed: [] };
+    const refs = collectStoryAssetFiles(storyObj);
+    if (!refs.length) return { fetched: [], cached: [], failed: [] };
+
+    try {
+      const res = await fetch("/api/drive/ensure", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ files: refs }),
+      });
+      const data = await res.json();
+      if (!res.ok) return { fetched: [], cached: [], failed: [] };
+      if (data.fetched?.length) {
+        showMsg("driveSyncMsg", `Auto-sync Drive berhasil: ${data.fetched.join(", ")} diunduh.`);
+        loadModelsList();
+      }
+      if (data.missing?.length) {
+        const m = `Aset belum ada di Drive map maupun lokal: ${data.missing.join(", ")}.`;
+        showMsg("driveSyncMsg", m, true);
+        if (state.isRendering) showToast(m, true);
+      } else if (data.failed?.length) {
+        const m = `Aset Drive gagal diunduh (${data.failed[0].file}): ${data.failed[0].error}`;
+        showMsg("driveSyncMsg", m, true);
+        if (state.isRendering) showToast(m, true);
+      }
+      return data;
+    } catch (_) {
+      return { fetched: [], cached: [], failed: [] };
+    }
+  }
+
+  async function applyC3dJson(rawText, runAutoSync = true, switchToRender = false) {
+    if (state.isRendering) {
+      return showMsg("c3dMsg", "Tidak bisa mengganti Story JSON saat render sedang berjalan.", true);
+    }
+    try {
+      const obj = JSON.parse(rawText);
+      if (runAutoSync) await ensureDriveAssetsForStory(obj);
+      if (!c3d) c3d = new window.Cinema3DEngine($("c3dCanvas"));
+      const notes = [];
+      await c3d.loadStory(obj, (s) => notes.push(s));
+      c3dTime = 0;
+      c3d.renderAt(0);
+      updateC3dTimeUI();
+      updateSummary();
+      try {
+        c3d.renderAt(c3dTime);
+        requestAnimationFrame(() => { try { if (c3d && c3d.story) c3d.renderAt(c3dTime); } catch (_) {} });
+      } catch (_) {}
+      const pill = $("previewStatusPill");
+      if (pill) pill.textContent = "Ready · 3D";
+      const extra = notes.length ? ` · ${notes.join(", ")}` : "";
+      showMsg("c3dMsg", `Scene 3D dimuat: ${obj.title || "Story"} (${c3d.totalDuration.toFixed(1)}s, ${obj.shots?.length || 0} shot)${extra}.`);
+      if (switchToRender) {
+        setRenderMode("3d");
+        switchTab("render");
+      }
+    } catch (err) {
+      showMsg("c3dMsg", err.message, true);
+    }
+  }
+
+  async function loadDefaultStory() {
+    try {
+      const res = await fetch("story_default.json");
+      const text = await res.text();
+      $("c3dJsonInput").value = text;
+      if (window.THREE) {
+        await applyC3dJson(text, false, false);
+      } else {
+        window.addEventListener("cinema3d-three-ready", () => applyC3dJson($("c3dJsonInput").value, false, false), { once: true });
+      }
+    } catch (err) {
+      showToast("Gagal memuat story default: " + err.message, true);
+    }
+  }
+
+  async function loadDriveConfigUI() {
+    try {
+      const res = await fetch("/api/drive/config");
+      const d = await res.json();
+      $("driveFolderInput").value = d.folderId || "";
+      $("driveAutoSync").checked = d.autoSyncOnRender !== false;
+      $("driveBadge").textContent = `${d.folderName || "Drive"} · ${d.mappedCount || 0} file`;
+      if (d.hasApiKey) $("driveApiKeyInput").placeholder = "API Key sudah tersimpan (isi untuk mengganti)";
+    } catch (_) {}
+  }
+
+  async function saveDriveConfigUI() {
+    const payload = {
+      folderId: $("driveFolderInput").value.trim(),
+      autoSyncOnRender: $("driveAutoSync").checked,
+    };
+    const keyVal = $("driveApiKeyInput").value.trim();
+    if (keyVal) payload.apiKey = keyVal;
+    try {
+      const res = await fetch("/api/drive/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Gagal menyimpan pengaturan Drive.");
+      $("driveApiKeyInput").value = "";
+      showMsg("driveSyncMsg", `Pengaturan Drive tersimpan (${d.mappedCount} aset terpetakan).`);
+      loadDriveConfigUI();
+    } catch (err) {
+      showMsg("driveSyncMsg", err.message, true);
+    }
+  }
+
+  async function scanDriveFolderUI() {
+    $("btnScanDrive").disabled = true;
+    showMsg("driveSyncMsg", "Memindai folder Google Drive...");
+    try {
+      if ($("driveApiKeyInput").value.trim()) await saveDriveConfigUI();
+      const res = await fetch("/api/drive/scan", { method: "POST" });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || "Gagal scan folder Drive.");
+      showMsg("driveSyncMsg", `Scan selesai! ${d.discoveredCount} file ditemukan (${d.mappedCount} total terpetakan).`);
+      loadDriveConfigUI();
+    } catch (err) {
+      showMsg("driveSyncMsg", err.message, true);
+    } finally {
+      $("btnScanDrive").disabled = false;
+    }
+  }
+
+  async function loadModelsList() {
+    const list = $("modelsList");
+    if (!list) return;
+    try {
+      const res = await fetch("/api/models");
+      const data = await res.json();
+      const models = data.models || [];
+      if (!models.length) {
+        list.innerHTML = `<p class="hint">Cache lokal kosong. Aset yang terpetakan di Drive otomatis diunduh saat kamu klik <b>Render MP4</b>.</p>`;
+        return;
+      }
+      list.innerHTML = "";
+      for (const m of models) {
+        const row = document.createElement("div");
+        row.className = "model-item";
+        const sizeLabel = m.size >= 1024 * 1024 ? `${(m.size / (1024 * 1024)).toFixed(2)} MB` : `${(m.size / 1024).toFixed(1)} KB`;
+        row.innerHTML = `
+          <div class="model-meta">
+            <span class="item-name">${escapeHtml(m.name)}</span>
+            <span class="hint">${m.ext.replace(".", "").toUpperCase()} · ${sizeLabel}</span>
+          </div>
+          <button class="btn danger small" data-del-model="${escapeHtml(m.name)}">Hapus</button>
+        `;
+        row.querySelector("[data-del-model]").onclick = async () => {
+          if (!confirm(`Hapus aset ${m.name}?`)) return;
+          const dr = await fetch(`/api/models/${encodeURIComponent(m.name)}`, { method: "DELETE" });
+          if (!dr.ok) { const dd = await dr.json().catch(() => ({})); return showMsg("modelsMsg", dd.error || "Gagal menghapus aset.", true); }
+          loadModelsList();
+          showMsg("modelsMsg", `Aset ${m.name} dihapus.`);
+        };
+        list.append(row);
+      }
+    } catch (_) {
+      list.innerHTML = `<p class="hint warn-text">Gagal membaca daftar aset.</p>`;
+    }
+  }
+
+  async function uploadModelFile(file) {
+    if (!file) return;
+    showMsg("modelsMsg", `Mengunggah ${file.name}...`);
+    try {
+      const res = await fetch(`/api/models/upload?name=${encodeURIComponent(file.name)}`, { method: "POST", body: file });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Gagal unggah aset.");
+      showMsg("modelsMsg", `Tersimpan: ${data.name} (${(data.size / (1024 * 1024)).toFixed(2)} MB).`);
+      loadModelsList();
+    } catch (err) {
+      showMsg("modelsMsg", err.message, true);
+    }
+  }
+
+  async function fetchFromDrive() {
+    const urlOrId = $("driveUrlInput").value.trim();
+    const filename = $("driveFilenameInput").value.trim();
+    if (!urlOrId) return showMsg("modelsMsg", "Masukkan link atau ID file Google Drive.", true);
+    $("btnFetchDrive").disabled = true;
+    showMsg("modelsMsg", "Mengambil file dari Google Drive...");
+    try {
+      const res = await fetch("/api/models/fetch-drive", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ urlOrId, filename }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Gagal mengunduh dari Drive.");
+      showMsg("modelsMsg", `Berhasil! ${data.name} tersimpan & otomatis dipetakan.`);
+      $("driveUrlInput").value = "";
+      $("driveFilenameInput").value = "";
+      loadModelsList();
+      loadDriveConfigUI();
+    } catch (err) {
+      showMsg("modelsMsg", err.message, true);
+    } finally {
+      $("btnFetchDrive").disabled = false;
+    }
+  }
+
+  // ---------- Unified Render MP4 (3D or 2D) ----------
+  async function startUnifiedRender() {
+    if (state.isRendering) return;
+    stopAllPlay();
+    const allowedAudio = new Set(["mp3", "wav", "m4a", "ogg", "aac", "opus"]);
+    if (state.audioFile) {
+      const aExt = (state.audioFile.name.split(".").pop() || "").toLowerCase();
+      if (!allowedAudio.has(aExt)) {
+        return showToast(`Format audio .${aExt} tidak didukung. Gunakan mp3, wav, m4a, ogg, aac, atau opus.`, true);
+      }
+      if (state.audioFile.size > 100 * 1024 * 1024) {
+        return showToast("Ukuran audio melebihi batas maksimal 100 MB.", true);
+      }
+    }
+
+    // Snapshot all render settings at start so mid-render changes can never mix frame sizes
+    const snapMode = renderMode;
+    const snapFps = state.settings.fps;
+    const snapQuality = state.settings.quality;
+    const snapDuration = state.settings.duration;
+    const snapDim = getDimensions();
+    const snapProps = JSON.parse(JSON.stringify(state.propsValues || {}));
+    const jpegQ = snapQuality === "low" ? 0.72 : snapQuality === "medium" ? 0.85 : 0.94;
+
+    state.isRendering = true;
+    state.cancelRequested = false;
+    activeAbort = new AbortController();
+    setRenderLocked(true);
+    acquireWakeLock();
+    $("renderMsg").classList.add("hidden");
+    $("renderStatus").classList.remove("hidden");
+    $("btnCancelRender").classList.remove("hidden");
+    $("progressBar").style.width = "0%";
+    $("progressPct").textContent = "0%";
+
+    let createdJobId = "";
+    try {
+      let total = 1;
+      let canvas;
+      let fn2d = null;
+
+      if (snapMode === "3d") {
+        if (!c3d || !c3d.story) throw new Error("Story 3D belum dimuat.");
+        if (c3d.loadPromise) {
+          $("progressText").textContent = "Menunggu HDRI/model selesai dimuat...";
+          await c3d.loadPromise;
+        }
+        $("progressText").textContent = "Memeriksa aset di Google Drive...";
+        const syncResult = await ensureDriveAssetsForStory(c3d.story);
+        if (syncResult.fetched?.length) {
+          $("progressText").textContent = `Memuat aset baru: ${syncResult.fetched.join(", ")}...`;
+          const loadNotes = [];
+          await c3d.loadStory(c3d.story, (msg) => loadNotes.push(msg));
+        }
+        if (c3d.loadedAssets?.errors?.length) {
+          showToast(c3d.loadedAssets.errors.join(" · "), true);
+        }
+        total = Math.max(1, Math.round(c3d.totalDuration * snapFps));
+        canvas = $("c3dCanvas");
+      } else {
+        fn2d = compileComposition($("codeEditor").value);
+        canvas = $("previewCanvas");
+        canvas.width = snapDim.w;
+        canvas.height = snapDim.h;
+        total = Math.max(1, Math.round(snapDuration * snapFps));
+      }
+
+      startKeepAliveAudio();
+      let startFrame = 0;
+      let audioFileName = "";
+      if (resumeJob && resumeJob.jobId && resumeJob.nextFrame > 0 && resumeJob.nextFrame < total) {
+        createdJobId = resumeJob.jobId;
+        activeJobId = createdJobId;
+        startFrame = resumeJob.nextFrame;
+        audioFileName = resumeJob.audioFile || "";
+        resumeJob = null;
+        if ($("resumeBanner")) $("resumeBanner").classList.add("hidden");
+        showToast(`Melanjutkan render dari Frame ${startFrame + 1} / ${total}...`);
+      } else {
+        const sr = await fetch("/api/render/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ total, fps: snapFps, quality: snapQuality, mode: snapMode }),
+        });
+        const sd = await sr.json();
+        if (!sr.ok) throw new Error(sd.error || "Gagal memulai render.");
+        createdJobId = sd.jobId;
+        activeJobId = createdJobId;
+      }
+
+      // Upload audio BEFORE rendering frames so any audio error fails fast!
+      if (!audioFileName && state.audioFile) {
+        $("progressText").textContent = "Mengunggah audio...";
+        const ext = (state.audioFile.name.split(".").pop() || "mp3").toLowerCase();
+        const ar = await fetch(
+          `/api/render/audio?jobId=${encodeURIComponent(createdJobId)}&ext=${encodeURIComponent(ext)}`,
+          { method: "POST", body: state.audioFile, signal: activeAbort.signal }
+        );
+        const ad = await ar.json().catch(() => ({}));
+        if (!ar.ok) throw new Error(ad.error || "Gagal unggah audio.");
+        audioFileName = ad.file;
+      }
+
+      const tRenderStart = performance.now();
+      for (let i = startFrame; i < total; i++) {
+        if (state.cancelRequested) throw new Error("Render dibatalkan.");
+        if (snapMode === "3d") {
+          c3d.renderAt(i / snapFps);
+        } else {
+          if (canvas.width !== snapDim.w || canvas.height !== snapDim.h) {
+            canvas.width = snapDim.w;
+            canvas.height = snapDim.h;
+          }
+          const ctx = canvas.getContext("2d");
+          fn2d(ctx, snapDim.w, snapDim.h, i / snapFps, i, total, snapFps, snapProps, seededRandom);
+        }
+
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", jpegQ));
+        if (!blob) throw new Error("Gagal mengambil frame canvas.");
+        const fr = await fetch(
+          `/api/render/frame?jobId=${encodeURIComponent(createdJobId)}&index=${i}`,
+          { method: "POST", body: blob, signal: activeAbort.signal }
+        );
+        if (!fr.ok) {
+          if (state.cancelRequested) throw new Error("Render dibatalkan.");
+          throw new Error("Gagal mengirim frame ke server.");
+        }
+
+        const pct = Math.round(((i + 1) / total) * 100);
+        $("progressBar").style.width = `${pct}%`;
+        const doneNow = i - startFrame + 1;
+        const elapsedSec = Math.max(0.1, (performance.now() - tRenderStart) / 1000);
+        const speedFps = doneNow / elapsedSec;
+        const remSec = Math.round((total - (i + 1)) / Math.max(0.05, speedFps));
+        const eta = remSec >= 60 ? `${Math.floor(remSec / 60)}m ${remSec % 60}d` : `${remSec}d`;
+        $("progressText").textContent = `Frame ${i + 1} / ${total} · ${speedFps.toFixed(1)} fps · sisa ${eta}`;
+        $("progressPct").textContent = `${pct}%`;
+      }
+
+      if (state.cancelRequested) throw new Error("Render dibatalkan.");
+      $("progressText").textContent = "Menyusun MP4 dengan FFmpeg...";
+      const fin = await fetch("/api/render/finish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jobId: createdJobId, fps: snapFps, quality: snapQuality, audioFile: audioFileName, frames: total }),
+        signal: activeAbort.signal,
+      });
+      const fd = await fin.json().catch(() => ({}));
+      if (!fin.ok) throw new Error(state.cancelRequested ? "Render dibatalkan." : (fd.error || "FFmpeg gagal."));
+      showToast(`Selesai! ${fd.name} (${(fd.size / (1024 * 1024)).toFixed(2)} MB) tersimpan di tab Galeri.`);
+      loadGallery();
+    } catch (err) {
+      if (createdJobId && state.cancelRequested) {
+        fetch("/api/render/cancel", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ jobId: createdJobId }),
+        }).catch(() => {});
+      } else if (createdJobId) {
+        checkPendingJobs();
+      }
+      const msg = state.cancelRequested || err.name === "AbortError" ? "Render dibatalkan." : (err.message || "Render gagal.");
+      showToast(msg, !state.cancelRequested && err.name !== "AbortError");
+    } finally {
+      state.isRendering = false;
+      activeJobId = "";
+      activeAbort = null;
+      setRenderLocked(false);
+      releaseWakeLock();
+      stopKeepAliveAudio();
+      $("btnCancelRender").classList.add("hidden");
+    }
+  }
+
+  // ---------- 2D Helpers ----------
+  const DOCS_MD = `# Code -> Video v3.6 + Cinema3D (Unified Render)
+
+## Satu Pintu Render (Tab Render)
+Pilih mode **3D Drama** atau **2D Canvas** langsung di tab **Render** — Audio, Kualitas, FPS, dan tombol **Render MP4** sudah disatukan.
+
+## Tab 3D & Google Drive
+Atur Story JSON, **Koneksi Otomatis Google Drive** (\`cinema3d_assets\`), dan cache aset lokal \`public/models/\`. Saat **Render MP4** ditekan, aset \`.hdr\`/\`.glb\` yang hilang akan otomatis diambil dari Drive.
+
+## Tab 2D
+Edit template & kode Canvas 2D (\`ctx\`, \`W\`, \`H\`, \`t\`, \`frame\`, \`totalFrames\`, \`fps\`, \`P\`, \`rnd(seed)\`).`;
+
+  function seededRandom(seed) {
+    const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+    return x - Math.floor(x);
+  }
+
+  function parseProps(code) {
+    const match = code.match(/\/\*\s*props\s*(\[[\s\S]*?\])\s*\*\//);
+    if (!match) return [];
+    try { const arr = JSON.parse(match[1]); return Array.isArray(arr) ? arr : []; } catch (_) { return []; }
+  }
+
+  function syncPropsUI(resetValues = false) {
+    const defs = parseProps($("codeEditor").value);
+    state.propsDefs = defs;
+    const nextVals = {};
+    for (const d of defs) {
+      nextVals[d.key] = !resetValues && Object.prototype.hasOwnProperty.call(state.propsValues, d.key) ? state.propsValues[d.key] : d.value;
+    }
+    state.propsValues = nextVals;
+    const list = $("propsList");
+    list.innerHTML = "";
+    if (!defs.length) { $("propsCard").classList.add("hidden"); return; }
+    $("propsCard").classList.remove("hidden");
+    for (const d of defs) {
+      const wrap = document.createElement("div");
+      wrap.className = "prop-item";
+      const labelRow = document.createElement("div");
+      labelRow.className = "prop-label-row";
+      const lbl = document.createElement("span"); lbl.textContent = d.label || d.key;
+      const valSpan = document.createElement("span"); valSpan.textContent = d.type === "range" ? String(state.propsValues[d.key]) : "";
+      labelRow.append(lbl, valSpan);
+      wrap.append(labelRow);
+      let input;
+      if (d.type === "color") {
+        input = document.createElement("input"); input.type = "color"; input.value = state.propsValues[d.key] || "#60a5fa";
+        input.oninput = () => { state.propsValues[d.key] = input.value; if (renderMode === "2d") drawSingleFrame(0); };
+      } else if (d.type === "range") {
+        input = document.createElement("input"); input.type = "range";
+        input.min = d.min ?? 0; input.max = d.max ?? 100; input.step = d.step ?? 1; input.value = state.propsValues[d.key];
+        input.oninput = () => { const num = Number(input.value); state.propsValues[d.key] = num; valSpan.textContent = String(num); if (renderMode === "2d") drawSingleFrame(0); };
+      } else if (d.type === "checkbox") {
+        input = document.createElement("input"); input.type = "checkbox"; input.checked = Boolean(state.propsValues[d.key]);
+        input.onchange = () => { state.propsValues[d.key] = input.checked; if (renderMode === "2d") drawSingleFrame(0); };
+      } else {
+        input = document.createElement("input"); input.type = "text"; input.className = "input"; input.value = state.propsValues[d.key] || "";
+        input.oninput = () => { state.propsValues[d.key] = input.value; if (renderMode === "2d") drawSingleFrame(0); };
+      }
+      wrap.append(input);
+      list.append(wrap);
+    }
+  }
+
+  function getDimensions() {
+    const res = Number(state.settings.resolution);
+    const [rw, rh] = state.settings.ratio.split(":").map(Number);
+    let w = rw >= rh ? res : Math.round((res * rw) / rh);
+    let h = rw >= rh ? Math.round((res * rh) / rw) : res;
+    if (w % 2 !== 0) w += 1;
+    if (h % 2 !== 0) h += 1;
+    return { w, h };
+  }
+
+  function updateSummary() {
+    const q = state.settings.quality[0].toUpperCase() + state.settings.quality.slice(1);
+    if (renderMode === "3d") {
+      const w = c3d?.story?.width || 720;
+      const h = c3d?.story?.height || 1280;
+      const total = c3d?.story ? Math.max(1, Math.round(c3d.totalDuration * state.settings.fps)) : 0;
+      $("renderSummary").textContent = `3D Drama · ${w}×${h} · ${total} frame · ${state.settings.fps} fps · ${q}`;
+    } else {
+      const { w, h } = getDimensions();
+      const total = Math.max(1, Math.round(state.settings.duration * state.settings.fps));
+      $("renderSummary").textContent = `2D Canvas · ${w}×${h} · ${total} frame · ${state.settings.fps} fps · ${q}`;
+      $("resWarn").classList.toggle("hidden", state.settings.resolution < 1440);
+    }
+  }
+
+  function compileComposition(code) {
+    return new Function("ctx", "W", "H", "t", "frame", "totalFrames", "fps", "P", "rnd", code);
+  }
+
+  function drawSingleFrame(frameIdx, targetCanvas = $("previewCanvas"), fnOverride = null) {
+    const { w, h } = getDimensions();
+    if (targetCanvas.width !== w || targetCanvas.height !== h) { targetCanvas.width = w; targetCanvas.height = h; }
+    const ctx = targetCanvas.getContext("2d");
+    const total = Math.max(1, Math.round(state.settings.duration * state.settings.fps));
+    const fn = fnOverride || compileComposition($("codeEditor").value);
+    fn(ctx, w, h, frameIdx / state.settings.fps, frameIdx, total, state.settings.fps, state.propsValues, seededRandom);
+  }
+
+  async function loadGallery() {
+    const list = $("galleryList");
+    list.innerHTML = `<p class="hint">Memuat...</p>`;
+    try {
+      const res = await fetch("/api/gallery");
+      const data = await res.json();
+      const videos = data.videos || [];
+      if (!videos.length) { list.innerHTML = `<p class="hint">Belum ada video. Render dari tab Render.</p>`; return; }
+      list.innerHTML = "";
+      for (const v of videos) {
+        const card = document.createElement("div");
+        card.className = "video-item";
+        card.innerHTML = `
+          <video controls preload="metadata" src="${v.url}"></video>
+          <div class="item-meta"><span class="item-name">${escapeHtml(v.name)}</span><span>${(v.size / (1024 * 1024)).toFixed(2)} MB</span></div>
+          <div class="btn-row">
+            <a class="btn secondary small" href="/api/download/${encodeURIComponent(v.name)}">Unduh</a>
+            <button class="btn secondary small" data-move="${escapeHtml(v.name)}">Salin ke Galeri</button>
+            <button class="btn danger small" data-del="${escapeHtml(v.name)}">Hapus</button>
+          </div>`;
+        card.querySelector("[data-move]").onclick = async () => {
+          const r = await fetch(`/api/move/${encodeURIComponent(v.name)}`, { method: "POST" });
+          const d = await r.json();
+          alert(r.ok ? `Disalin ke ${d.destination}\n${d.note || ""}` : (d.error || "Gagal menyalin."));
+        };
+        card.querySelector("[data-del]").onclick = async () => {
+          if (!confirm(`Hapus ${v.name}?`)) return;
+          const dr = await fetch(`/api/delete/${encodeURIComponent(v.name)}`, { method: "DELETE" });
+          if (!dr.ok) { const dd = await dr.json().catch(() => ({})); alert(dd.error || "Gagal menghapus video."); }
+          loadGallery();
+        };
+        list.append(card);
+      }
+    } catch (_) { list.innerHTML = `<p class="hint warn-text">Gagal terhubung ke server.</p>`; }
+  }
+
+  function getSaved() { try { return JSON.parse(localStorage.getItem("cv_saved") || "[]"); } catch (_) { return []; } }
+
+  function renderSaved() {
+    const items = getSaved();
+    const list = $("savedList");
+    if (!items.length) { list.innerHTML = `<p class="hint">Belum ada komposisi tersimpan.</p>`; return; }
+    list.innerHTML = "";
+    items.forEach((it, idx) => {
+      const div = document.createElement("div");
+      div.className = "saved-item";
+      div.innerHTML = `<div class="item-meta"><span class="item-name">${escapeHtml(it.name)}</span><span>${it.settings.resolution}p · ${it.settings.ratio} · ${it.settings.fps} fps</span></div><div class="btn-row"><button class="btn primary small">Buka</button><button class="btn danger small">Hapus</button></div>`;
+      div.querySelector(".btn.primary").onclick = () => {
+        $("codeEditor").value = it.code; state.settings = { ...state.settings, ...it.settings }; state.propsValues = { ...(it.props || {}) };
+        syncPropsUI(false); syncChips(); setRenderMode("2d"); switchTab("render");
+      };
+      div.querySelector(".btn.danger").onclick = () => {
+        localStorage.setItem("cv_saved", JSON.stringify(getSaved().filter((_, i) => i !== idx)));
+        renderSaved();
+      };
+      list.append(div);
+    });
+  }
+
+  function syncChips() {
+    document.querySelectorAll(".chip-row").forEach((row) => {
+      const g = row.dataset.group;
+      if (g === "renderMode") return;
+      row.querySelectorAll(".chip").forEach((btn) => {
+        const val = g === "duration" && !["3", "5", "10"].includes(String(state.settings[g])) ? "custom" : String(state.settings[g]);
+        btn.classList.toggle("active", btn.dataset.value === val);
+      });
+    });
+  }
+
+  function switchTab(tab) {
+    stopAllPlay();
+    document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+    document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+    $(`tab-${tab}`).classList.add("active");
+    document.querySelector(`.nav-btn[data-tab="${tab}"]`).classList.add("active");
+    const titles = { render: "Render", cinema: "Editor 3D & Drive", editor: "Editor 2D", gallery: "Galeri", saved: "Tersimpan", docs: "Dokumentasi" };
+    $("pageTitle").textContent = titles[tab] || "Code → Video";
+    if (tab === "render") {
+      if (renderMode === "2d") { try { drawSingleFrame(0); } catch (_) {} }
+      else if (c3d && c3d.story) c3d.renderAt(c3dTime);
+      updateSummary();
+    } else if (tab === "gallery") loadGallery();
+    else if (tab === "saved") renderSaved();
+  }
+
+  function init() {
+    // Unified Render controls
+    $("btnUnifiedPlay").onclick = toggleUnifiedPlay;
+    $("btnUnifiedRender").onclick = startUnifiedRender;
+    $("btnCancelRender").onclick = () => {
+      state.cancelRequested = true;
+      if (activeAbort) { try { activeAbort.abort(); } catch (_) {} }
+      if (activeJobId) {
+        fetch("/api/render/cancel", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ jobId: activeJobId }),
+        }).catch(() => {});
+      }
+    };
+    $("c3dScrub").oninput = () => {
+      if (!c3d || !c3d.story) return;
+      stopAllPlay();
+      c3dTime = Number($("c3dScrub").value) || 0;
+      c3d.renderAt(c3dTime);
+      updateC3dTimeUI();
+    };
+    $("btnPickAudio").onclick = () => $("audioFile").click();
+    $("audioFile").onchange = (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      state.audioFile = f; $("audioLabel").textContent = `${f.name} (${(f.size / (1024 * 1024)).toFixed(1)} MB)`;
+      $("btnClearAudio").classList.remove("hidden");
+    };
+    $("btnClearAudio").onclick = () => {
+      state.audioFile = null; $("audioFile").value = "";
+      $("audioLabel").textContent = "Format mp3, wav, m4a, ogg, aac, opus. Maks 100 MB."; $("btnClearAudio").classList.add("hidden");
+    };
+
+    // 3D Editor & Drive
+    $("btnC3dApply").onclick = () => applyC3dJson($("c3dJsonInput").value, true, true);
+    $("btnC3dLoadDefault").onclick = loadDefaultStory;
+    $("btnC3dImport").onclick = () => $("c3dJsonFile").click();
+    $("c3dJsonFile").onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const text = await f.text();
+      $("c3dJsonInput").value = text;
+      await applyC3dJson(text, true, true);
+      e.target.value = "";
+    };
+    $("btnSaveDriveCfg").onclick = saveDriveConfigUI;
+    $("btnScanDrive").onclick = scanDriveFolderUI;
+    $("driveAutoSync").onchange = saveDriveConfigUI;
+    $("btnModelsRefresh").onclick = loadModelsList;
+    $("btnModelUpload").onclick = () => $("modelUploadFile").click();
+    $("modelUploadFile").onchange = async (e) => {
+      const f = e.target.files[0];
+      if (f) await uploadModelFile(f);
+      e.target.value = "";
+    };
+    $("btnFetchDrive").onclick = fetchFromDrive;
+
+    // 2D Editor
+    const sel = $("templateSelect");
+    Object.entries(window.CV_TEMPLATES).forEach(([key, tpl]) => {
+      const opt = document.createElement("option"); opt.value = key; opt.textContent = tpl.name; sel.append(opt);
+    });
+    sel.onchange = () => { state.templateKey = sel.value; $("codeEditor").value = window.CV_TEMPLATES[sel.value].code; syncPropsUI(true); };
+    $("codeEditor").value = window.CV_TEMPLATES.partikel.code;
+    $("codeEditor").addEventListener("input", () => syncPropsUI(false));
+    syncPropsUI(true);
+    $("btnReset").onclick = () => { $("codeEditor").value = window.CV_TEMPLATES[state.templateKey].code; syncPropsUI(true); };
+    $("btnPropsDefault").onclick = () => syncPropsUI(true);
+    $("btnExport").onclick = () => {
+      const blob = new Blob([JSON.stringify({ code: $("codeEditor").value, props: state.propsValues, settings: state.settings }, null, 2)], { type: "application/json" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `composition-${Date.now()}.json`; a.click();
+    };
+    $("btnImport").onclick = () => $("importFile").click();
+    $("importFile").onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        const d = JSON.parse(await f.text());
+        if (d.code) $("codeEditor").value = d.code;
+        if (d.props) state.propsValues = d.props;
+        if (d.settings) state.settings = { ...state.settings, ...d.settings };
+        syncPropsUI(false); syncChips(); updateSummary();
+      } catch (_) { alert("File JSON tidak valid."); }
+      e.target.value = "";
+    };
+
+    // Chips (including renderMode switcher)
+    document.querySelectorAll(".chip-row").forEach((row) => {
+      row.querySelectorAll(".chip").forEach((btn) => {
+        btn.onclick = () => {
+          const g = row.dataset.group, v = btn.dataset.value;
+          if (g === "renderMode") { setRenderMode(v); return; }
+          if (g === "duration") {
+            if (v === "custom") { $("customDuration").classList.remove("hidden"); state.settings.duration = Math.max(1, Number($("customDuration").value) || 5); }
+            else { $("customDuration").classList.add("hidden"); state.settings.duration = Number(v); }
+          } else if (g === "resolution" || g === "fps") state.settings[g] = Number(v);
+          else state.settings[g] = v;
+          syncChips(); updateSummary();
+        };
+      });
+    });
+    $("customDuration").oninput = () => { state.settings.duration = Math.max(1, Math.min(60, Number($("customDuration").value) || 5)); updateSummary(); };
+    $("btnRefreshGallery").onclick = loadGallery;
+    $("btnSaveComp").onclick = () => {
+      const list = getSaved();
+      list.unshift({ name: $("saveName").value.trim() || `komposisi-${Date.now()}`, code: $("codeEditor").value, props: state.propsValues, settings: state.settings });
+      localStorage.setItem("cv_saved", JSON.stringify(list)); $("saveName").value = ""; renderSaved();
+    };
+    $("docsContent").textContent = DOCS_MD;
+    $("btnCopyDocs").onclick = async () => { await navigator.clipboard.writeText(DOCS_MD); $("btnCopyDocs").textContent = "Tersalin!"; setTimeout(() => ($("btnCopyDocs").textContent = "Salin Markdown"), 1500); };
+    $("btnDownloadSkill").onclick = () => {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([`---\nname: code-to-video\ndescription: Build 2D Canvas and Cinema3D JSON stories for Code -> Video.\n---\n\n${DOCS_MD}\n`], { type: "text/markdown" })); a.download = "SKILL.md"; a.click();
+    };
+    document.querySelectorAll(".nav-btn").forEach((btn) => { btn.onclick = () => switchTab(btn.dataset.tab); });
+
+    syncChips();
+    setRenderMode("3d");
+    loadDriveConfigUI();
+    loadModelsList();
+    loadDefaultStory();
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+
+  init();
+
+  // v3.8: Liquid Glass floating navbar (perfect pill centering + touch drag!)
+  (function initLiquidNav() {
+    const nav = document.getElementById("bottomNav");
+    const pill = document.getElementById("navLiquidPill");
+    if (!nav || !pill) return;
+    const btns = Array.from(nav.querySelectorAll(".nav-btn"));
+    if (!btns.length) return;
+
+    const movePillToBtn = (btn) => {
+      if (!btn) return;
+      const nr = nav.getBoundingClientRect();
+      const br = btn.getBoundingClientRect();
+      const x = Math.max(6, Math.min(nr.width - br.width - 6, br.left - nr.left));
+      pill.style.width = `${br.width}px`;
+      pill.style.transform = `translate3d(${x}px, 0, 0)`;
+    };
+
+    btns.forEach((btn) => {
+      btn.addEventListener("click", () => setTimeout(() => movePillToBtn(btn), 10));
+    });
+
+    // Pointer/touch drag sliding across tabs
+    let dragging = false;
+    let moved = false;
+    let startX = 0;
+
+    const nearestBtn = (clientX) => {
+      let best = btns[0], bestDist = Infinity;
+      for (const b of btns) {
+        const r = b.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const d = Math.abs(clientX - cx);
+        if (d < bestDist) { bestDist = d; best = b; }
+      }
+      return best;
+    };
+
+    nav.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      moved = false;
+      startX = e.clientX;
+      pill.classList.add("dragging");
+      try { nav.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+
+    nav.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      if (Math.abs(e.clientX - startX) > 6) moved = true;
+      const nr = nav.getBoundingClientRect();
+      const active = nav.querySelector(".nav-btn.active") || btns[0];
+      const pw = active.getBoundingClientRect().width;
+      const rawX = e.clientX - nr.left - pw / 2;
+      const clampedX = Math.max(6, Math.min(nr.width - pw - 6, rawX));
+      pill.style.width = `${pw}px`;
+      pill.style.transform = `translate3d(${clampedX}px, 0, 0) scaleX(1.06) scaleY(0.94)`;
+    });
+
+    const endDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      pill.classList.remove("dragging");
+      try { nav.releasePointerCapture(e.pointerId); } catch (_) {}
+      const target = nearestBtn(e.clientX);
+      if (moved && target) {
+        target.click();
+      }
+      movePillToBtn(target);
+    };
+
+    nav.addEventListener("pointerup", endDrag);
+    nav.addEventListener("pointercancel", endDrag);
+    window.addEventListener("resize", () => movePillToBtn(nav.querySelector(".nav-btn.active")));
+    const mo = new MutationObserver(() => { const a = nav.querySelector(".nav-btn.active"); if (a && !dragging) movePillToBtn(a); });
+    btns.forEach((b) => mo.observe(b, { attributes: true, attributeFilter: ["class"] }));
+    setTimeout(() => movePillToBtn(nav.querySelector(".nav-btn.active") || btns[0]), 120);
+  })();
+
+
+  // v3.6: Checkpoint/Resume button wiring
+  (function initV36Resume() {
+    const bRes = document.getElementById("btnResumeJob");
+    const bDis = document.getElementById("btnDiscardJob");
+    if (bRes) bRes.addEventListener("click", () => {
+      const btn = document.getElementById("btnUnifiedRender");
+      if (btn && !state.isRendering) btn.click();
+    });
+    if (bDis) bDis.addEventListener("click", async () => {
+      if (resumeJob && resumeJob.jobId) {
+        await fetch("/api/render/cancel", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ jobId: resumeJob.jobId }),
+        }).catch(() => {});
+      }
+      resumeJob = null;
+      const banner = document.getElementById("resumeBanner");
+      if (banner) banner.classList.add("hidden");
+      showToast("Checkpoint render dihapus.");
+    });
+    setTimeout(checkPendingJobs, 600);
+  })();
+
+})();
+
+// === v4.0 Studio Hooks: Preview Speed, 1-Click Presets, WebGL Recovery ===
+(function initV40Studio() {
+  window.__cvPreviewSpeed = 1;
+  const setPill = (text) => {
+    const el = document.getElementById("previewStatusPill");
+    if (el) el.textContent = text;
+  };
+  window.addEventListener("cinema3d-context-lost", () => setPill("WebGL Reset..."));
+  window.addEventListener("cinema3d-context-recovered", () => setPill("Recovered · 3D"));
+
+  document.querySelectorAll('.speed-chips[data-group="previewSpeed"] .speed-chip').forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const spd = Number(btn.dataset.speed) || 1;
+      window.__cvPreviewSpeed = spd;
+      document.querySelectorAll('.speed-chips[data-group="previewSpeed"] .speed-chip').forEach((b) => {
+        b.classList.toggle("active", b === btn);
+      });
+    });
+  });
+
+  const PRESETS = {
+    fast: { res: 540, fps: 24, quality: "draft", label: "Cepat 540p" },
+    hd:   { res: 720, fps: 30, quality: "pro",   label: "Shorts HD 720p" },
+    pro:  { res: 1080, fps: 30, quality: "pro",  label: "Pro Max 1080p" },
+  };
+  document.querySelectorAll('.chip-row[data-group="renderPreset"] .chip').forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const p = PRESETS[btn.dataset.preset];
+      if (!p) return;
+      document.querySelectorAll('.chip-row[data-group="renderPreset"] .chip').forEach((b) => {
+        b.classList.toggle("active", b === btn);
+      });
+      // Update 2D resolution/fps chips when present
+      document.querySelectorAll('.chip-row[data-group="resolution"] .chip').forEach((b) => {
+        if (Number(b.dataset.value) === (p.res === 540 ? 480 : p.res)) b.click();
+      });
+      // Update 3D story JSON dimensions/fps smoothly
+      const ta = document.getElementById("c3dJsonInput");
+      if (ta && ta.value) {
+        try {
+          const obj = JSON.parse(ta.value);
+          const isPortrait = (obj.height || 1280) >= (obj.width || 720);
+          obj.width = isPortrait ? p.res : Math.round(p.res * 16 / 9);
+          obj.height = isPortrait ? Math.round(p.res * 16 / 9) : p.res;
+          obj.fps = p.fps;
+          obj.quality = p.quality;
+          ta.value = JSON.stringify(obj, null, 2);
+          setPill(`Preset · ${p.label}`);
+        } catch (_) {}
+      }
+    });
+  });
+})();
+
+// === v4.1 Hooks: Dismissible Tab Guides, 1-Click Themes & Export Story JSON ===
+(function initV41Studio() {
+  const GUIDE_KEY = "cv_guides_hidden_v1";
+  const THEME_KEY = "cv_ui_theme_v1";
+
+  // 1. Restore saved theme immediately
+  const applyTheme = (t) => {
+    const valid = ["cyber", "emerald", "crimson"].includes(t) ? t : "cyber";
+    if (valid === "cyber") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", valid);
+    document.querySelectorAll('.chip-row[data-group="uiTheme"] .chip').forEach((b) => {
+      b.classList.toggle("active", b.dataset.theme === valid);
+    });
+    try { localStorage.setItem(THEME_KEY, valid); } catch (_) {}
+  };
+  try { applyTheme(localStorage.getItem(THEME_KEY) || "cyber"); } catch (_) { applyTheme("cyber"); }
+  document.querySelectorAll('.chip-row[data-group="uiTheme"] .chip').forEach((b) => {
+    b.addEventListener("click", () => applyTheme(b.dataset.theme));
+  });
+
+  // 2. Dismissible tab guides (persisted in localStorage)
+  const applyGuideState = (hidden) => {
+    document.querySelectorAll(".tab-guide").forEach((g) => g.classList.toggle("hidden", hidden));
+    try { localStorage.setItem(GUIDE_KEY, hidden ? "1" : "0"); } catch (_) {}
+  };
+  try {
+    if (localStorage.getItem(GUIDE_KEY) === "1") applyGuideState(true);
+  } catch (_) {}
+  document.querySelectorAll(".tab-guide-close").forEach((btn) => {
+    btn.addEventListener("click", () => applyGuideState(true));
+  });
+  const restoreBtn = document.getElementById("btnRestoreGuides");
+  if (restoreBtn) {
+    restoreBtn.addEventListener("click", () => {
+      applyGuideState(false);
+      restoreBtn.textContent = "Panduan ditampilkan";
+      setTimeout(() => { restoreBtn.textContent = "Tampilkan Panduan"; }, 1800);
+    });
+  }
+
+  // 3. Export Story JSON button
+  const exportBtn = document.getElementById("btnC3dExport");
+  if (exportBtn) {
+    exportBtn.addEventListener("click", () => {
+      const ta = document.getElementById("c3dJsonInput");
+      if (!ta || !ta.value.trim()) return;
+      let filename = "story-3d.json";
+      try {
+        const obj = JSON.parse(ta.value);
+        const slug = String(obj.title || "story-3d").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+        if (slug) filename = `${slug}.json`;
+      } catch (_) {}
+      const blob = new Blob([ta.value], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  }
+})();
+
+// === v4.2 Hooks: Storage Info & Clear tmp/ Cache ===
+(function initV42Storage() {
+  const fmt = (b) => {
+    const n = Number(b) || 0;
+    if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + " MB";
+    if (n >= 1024) return (n / 1024).toFixed(0) + " KB";
+    return n + " B";
+  };
+  const info = document.getElementById("storageInfo");
+  const btn = document.getElementById("btnClearTmp");
+  const refresh = async () => {
+    if (!info) return;
+    try {
+      const r = await fetch("/api/storage");
+      const d = await r.json();
+      info.textContent = `Video: ${fmt(d.outputsBytes)} (${d.outputsCount}) · Cache tmp: ${fmt(d.tmpBytes)}`;
+    } catch (_) {
+      info.textContent = "Info penyimpanan belum tersedia.";
+    }
+  };
+  if (btn) {
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      btn.textContent = "Membersihkan...";
+      try {
+        await fetch("/api/storage/clear-tmp", { method: "POST" });
+        await refresh();
+      } catch (_) {}
+      btn.disabled = false;
+      btn.textContent = "Bersihkan Cache";
+    });
+  }
+  const refGal = document.getElementById("btnRefreshGallery");
+  if (refGal) refGal.addEventListener("click", refresh);
+  document.querySelectorAll('.nav-btn[data-tab="gallery"]').forEach((n) => n.addEventListener("click", refresh));
+  refresh();
+})();

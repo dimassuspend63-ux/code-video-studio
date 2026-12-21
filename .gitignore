@@ -1,0 +1,21 @@
+# File lokal & hasil render pribadi (JANGAN di-upload ke GitHub)
+outputs/
+tmp/
+models/*.glb
+models/*.gltf
+models/*.hdr
+drive_config.json
+node_modules/
+
+# Media & log lokal
+*.mp4
+*.mov
+*.webm
+*.wav
+*.mp3
+*.m4a
+*.ogg
+*.aac
+*.log
+.DS_Store
+Thumbs.db

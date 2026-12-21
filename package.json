@@ -1,0 +1,16 @@
+{
+  "name": "code-video-studio",
+  "version": "4.2.0",
+  "description": "Local Termux PWA for rendering 3D Studio (Cinema3D) and 2D Canvas animations to MP4 via Node.js + FFmpeg.",
+  "author": "M. Dimas Abdurahman (DMsDev)",
+  "license": "MIT",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js",
+    "test:integration": "node test.integration.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
