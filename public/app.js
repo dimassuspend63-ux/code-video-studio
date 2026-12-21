@@ -779,7 +779,7 @@ Edit template & kode Canvas 2D (\`ctx\`, \`W\`, \`H\`, \`t\`, \`frame\`, \`total
     document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
     $(`tab-${tab}`).classList.add("active");
     document.querySelector(`.nav-btn[data-tab="${tab}"]`).classList.add("active");
-    const titles = { render: "Render", cinema: "Editor 3D & Drive", editor: "Editor 2D", gallery: "Galeri", saved: "Tersimpan", docs: "Dokumentasi" };
+    const titles = { render: "Render", cinema: "Editor 3D & Drive", editor: "Editor 2D", gallery: "Galeri", saved: "Tersimpan", docs: "Pengaturan" };
     $("pageTitle").textContent = titles[tab] || "Code → Video";
     if (tab === "render") {
       if (renderMode === "2d") { try { drawSingleFrame(0); } catch (_) {} }
@@ -1404,4 +1404,58 @@ Edit template & kode Canvas 2D (\`ctx\`, \`W\`, \`H\`, \`t\`, \`frame\`, \`total
   rebuild();
   const obs = new MutationObserver(rebuild);
   obs.observe(sel, { childList: true });
+})();
+
+// === v4.5 Hooks: Unified Settings Tab (Watermark Mirror, Clear Cache, Reset Preferences) ===
+(function initV45Settings() {
+  const wmMain = document.getElementById("watermarkInput");
+  const wmSetting = document.getElementById("settingWatermark");
+  if (wmSetting && wmMain) {
+    wmSetting.value = wmMain.value || "";
+    wmSetting.addEventListener("input", () => {
+      wmMain.value = wmSetting.value;
+      wmMain.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    wmMain.addEventListener("input", () => {
+      if (wmSetting.value !== wmMain.value) wmSetting.value = wmMain.value;
+    });
+  }
+
+  const clearCacheBtn = document.getElementById("btnSettingClearTmp");
+  if (clearCacheBtn) {
+    clearCacheBtn.addEventListener("click", async () => {
+      clearCacheBtn.disabled = true;
+      clearCacheBtn.textContent = "Membersihkan...";
+      try {
+        await fetch("/api/storage/clear-tmp", { method: "POST" });
+        clearCacheBtn.textContent = "Cache Bersih!";
+      } catch (_) {
+        clearCacheBtn.textContent = "Server Offline";
+      }
+      setTimeout(() => {
+        clearCacheBtn.disabled = false;
+        clearCacheBtn.textContent = "Bersihkan Cache tmp/";
+      }, 1600);
+    });
+  }
+
+  const resetBtn = document.getElementById("btnResetSettings");
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+      try {
+        localStorage.removeItem("cv_ui_theme_v1");
+        localStorage.removeItem("cv_guides_hidden_v1");
+        localStorage.removeItem("cv_watermark_v1");
+      } catch (_) {}
+      document.documentElement.removeAttribute("data-theme");
+      document.querySelectorAll('.chip-row[data-group="uiTheme"] .chip').forEach((b) => {
+        b.classList.toggle("active", b.dataset.theme === "cyber");
+      });
+      document.querySelectorAll(".tab-guide").forEach((g) => g.classList.remove("hidden"));
+      if (wmMain) { wmMain.value = ""; wmMain.dispatchEvent(new Event("input", { bubbles: true })); }
+      if (wmSetting) wmSetting.value = "";
+      resetBtn.textContent = "Direset!";
+      setTimeout(() => { resetBtn.textContent = "Reset Pengaturan"; }, 1600);
+    });
+  }
 })();

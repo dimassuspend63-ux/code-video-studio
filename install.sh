@@ -9,7 +9,7 @@ RESET='\033[0m'
 
 echo ""
 echo -e "${CYAN}╭─────────────────────────────────────────╮${RESET}"
-echo -e "${CYAN}│  ◆ CODE → VIDEO v4.4.1 · DMsDev Studio    │${RESET}"
+echo -e "${CYAN}│  ◆ CODE → VIDEO v4.5 · DMsDev Studio    │${RESET}"
 echo -e "${CYAN}│    Auto Installer Termux (Android)      │${RESET}"
 echo -e "${CYAN}╰─────────────────────────────────────────╯${RESET}"
 echo ""

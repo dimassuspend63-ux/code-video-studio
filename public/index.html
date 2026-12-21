@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f111a" />
-  <title>Code → Video v4.4.1 · DMsDev Studio</title>
+  <title>Code → Video v4.5 · DMsDev Studio</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="style.css" />
@@ -46,7 +46,7 @@
         </span>
         <span class="dev3d-label">DMsDev</span>
       </div>
-      <span class="badge badge-v36">v4.4.1 · Studio</span>
+      <span class="badge badge-v36">v4.5 · Studio</span>
     </div>
   </header>
 
@@ -361,7 +361,7 @@
     <!-- TAB 6: DOCS -->
     <section id="tab-docs" class="tab-panel">
       <div class="card">
-        <div class="card-title">Panduan Cepat Semua Fitur · v4.4.1</div>
+        <div class="card-title">Panduan Cepat Semua Fitur · v4.5</div>
         <ul class="guide-list">
           <li><strong>Render:</strong> Pilih mode 3D/2D, atur kecepatan preview, pilih Preset (540p / 720p / 1080p), lalu klik <em>Render MP4</em>. Render punya fitur <em>checkpoint</em> sehingga aman saat pindah aplikasi.</li>
           <li><strong>3D:</strong> Ubah scene lewat <em>Story JSON</em> (mendukung <code>street</code>, <code>lamp</code>, <code>car</code>, <code>tree</code>, <code>rock</code>, <code>particles</code>, <code>glb</code>, <code>hdri</code>).</li>
@@ -380,6 +380,17 @@
           <button type="button" class="chip active" data-theme="cyber"><span class="theme-dot dot-cyber"></span>Cyan / Violet</button>
           <button type="button" class="chip" data-theme="emerald"><span class="theme-dot dot-emerald"></span>Emerald</button>
           <button type="button" class="chip" data-theme="crimson"><span class="theme-dot dot-crimson"></span>Crimson</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Preferensi &amp; Penyimpanan</div>
+        <div class="setting-group">
+          <div class="setting-label">Watermark Default <span class="muted">(tersinkron dengan tab Render)</span></div>
+          <input id="settingWatermark" type="text" class="text-input" maxlength="28" placeholder="Kosongkan jika bersih, misal: @dmsdev" />
+        </div>
+        <div class="btn-row" style="margin-top:10px;">
+          <button id="btnSettingClearTmp" type="button" class="btn secondary">Bersihkan Cache tmp/</button>
+          <button id="btnResetSettings" type="button" class="btn danger">Reset Pengaturan</button>
         </div>
       </div>
       <div class="card">
@@ -416,8 +427,8 @@
       <span>Simpan</span>
     </button>
     <button class="nav-btn" data-tab="docs">
-      <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
-      <span>Docs</span>
+      <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+      <span>Setting</span>
     </button>
   </nav>
 
