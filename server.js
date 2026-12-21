@@ -76,6 +76,56 @@ function isInside(baseDir, targetPath) {
   return path.resolve(targetPath).startsWith(base);
 }
 
+
+let _prevCpu = null;
+let _cachedDevice = null;
+function getDeviceLabel() {
+  if (_cachedDevice) return _cachedDevice;
+  try {
+    const { execSync } = require("child_process");
+    const brand = execSync("getprop ro.product.brand", { timeout: 600, stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+    const model = execSync("getprop ro.product.model", { timeout: 600, stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+    if (model) {
+      _cachedDevice = brand && !model.toLowerCase().startsWith(brand.toLowerCase()) ? `${brand} ${model}` : model;
+      return _cachedDevice;
+    }
+  } catch (_) {}
+  _cachedDevice = `${os.platform()} (${os.arch()})`;
+  return _cachedDevice;
+}
+function getCpuPercent() {
+  const cpus = os.cpus() || [];
+  let idle = 0, total = 0;
+  for (const c of cpus) {
+    for (const t of Object.values(c.times)) total += t;
+    idle += c.times.idle;
+  }
+  if (!_prevCpu) {
+    _prevCpu = { idle, total };
+    return Math.min(100, Math.round((os.loadavg()[0] / Math.max(1, cpus.length)) * 100));
+  }
+  const dIdle = idle - _prevCpu.idle;
+  const dTotal = total - _prevCpu.total;
+  _prevCpu = { idle, total };
+  if (dTotal <= 0) return 0;
+  return Math.max(0, Math.min(100, Math.round((1 - dIdle / dTotal) * 100)));
+}
+function getDirStats(dir) {
+  let bytes = 0, files = 0;
+  if (!fs.existsSync(dir)) return { bytes, files };
+  const walk = (d) => {
+    for (const ent of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, ent.name);
+      try {
+        if (ent.isDirectory()) walk(p);
+        else if (ent.isFile()) { bytes += fs.statSync(p).size; files++; }
+      } catch (_) {}
+    }
+  };
+  walk(dir);
+  return { bytes, files };
+}
+
 function sendJson(res, status, data) {
   if (res.headersSent) return;
   const body = JSON.stringify(data);
@@ -818,6 +868,25 @@ function createServer() {
         return sendJson(res, 200, { ok: true });
       }
 
+      if (req.method === "GET" && pathname === "/api/stats") {
+        const totalMem = os.totalmem();
+        const freeMem = os.freemem();
+        const usedMem = Math.max(0, totalMem - freeMem);
+        const out = getDirStats(OUTPUT_DIR);
+        const tmp = getDirStats(TMP_DIR);
+        return sendJson(res, 200, {
+          device: getDeviceLabel(),
+          cpuPct: getCpuPercent(),
+          cores: (os.cpus() || []).length || 1,
+          ramUsedBytes: usedMem,
+          ramTotalBytes: totalMem,
+          ramPct: totalMem > 0 ? Math.round((usedMem / totalMem) * 100) : 0,
+          outputsBytes: out.bytes,
+          outputsCount: out.files,
+          tmpBytes: tmp.bytes,
+          tmpCount: tmp.files,
+        });
+      }
       if (req.method === "GET" && pathname === "/api/storage") {
         const dirSize = (dir) => {
           let bytes = 0, files = 0;
@@ -914,7 +983,7 @@ if (require.main === module) {
     const cfg = loadDriveConfig();
     console.log("");
     console.log("\x1b[38;5;39m╭──────────────────────────────────────────╮\x1b[0m");
-    console.log("\x1b[38;5;39m│\x1b[0m  \x1b[1;38;5;141m◆ CODE → VIDEO v4.5\x1b[0m \x1b[38;5;81m· Liquid Glass\x1b[0m    \x1b[38;5;39m│\x1b[0m");
+    console.log("\x1b[38;5;39m│\x1b[0m  \x1b[1;38;5;141m◆ CODE → VIDEO v4.6\x1b[0m \x1b[38;5;81m· Liquid Glass\x1b[0m    \x1b[38;5;39m│\x1b[0m");
     console.log("\x1b[38;5;39m╰──────────────────────────────────────────╯\x1b[0m");
     console.log(`  \x1b[32m●\x1b[0m Web App : \x1b[1;36mhttp://localhost:${PORT}\x1b[0m`);
     console.log(`  \x1b[34m●\x1b[0m Lokal   : ${HOST}:${PORT}  (Checkpoint Resume aktif)`);

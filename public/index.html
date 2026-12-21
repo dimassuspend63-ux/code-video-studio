@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f111a" />
-  <title>Code → Video v4.5 · DMsDev Studio</title>
+  <title>Code → Video v4.6 · DMsDev Studio</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="style.css" />
@@ -46,9 +46,10 @@
         </span>
         <span class="dev3d-label">DMsDev</span>
       </div>
-      <span class="badge badge-v36">v4.5 · Studio</span>
+      <span class="badge badge-v36">v4.6 · Studio</span>
     </div>
   </header>
+  <div id="perfHud" class="perf-hud hidden" aria-live="polite"></div>
 
   <main class="container">
     <!-- TAB 1: RENDER (SATU PINTU UNTUK 3D & 2D) -->
@@ -361,7 +362,7 @@
     <!-- TAB 6: DOCS -->
     <section id="tab-docs" class="tab-panel">
       <div class="card">
-        <div class="card-title">Panduan Cepat Semua Fitur · v4.5</div>
+        <div class="card-title">Panduan Cepat Semua Fitur · v4.6</div>
         <ul class="guide-list">
           <li><strong>Render:</strong> Pilih mode 3D/2D, atur kecepatan preview, pilih Preset (540p / 720p / 1080p), lalu klik <em>Render MP4</em>. Render punya fitur <em>checkpoint</em> sehingga aman saat pindah aplikasi.</li>
           <li><strong>3D:</strong> Ubah scene lewat <em>Story JSON</em> (mendukung <code>street</code>, <code>lamp</code>, <code>car</code>, <code>tree</code>, <code>rock</code>, <code>particles</code>, <code>glb</code>, <code>hdri</code>).</li>
@@ -383,9 +384,17 @@
         </div>
       </div>
       <div class="card">
+        <div class="card-header-row">
+          <span class="card-title">Monitor Performa Real-Time</span>
+          <input id="togglePerfHud" type="checkbox" aria-label="Aktifkan Monitor Performa" />
+        </div>
+        <p class="hint">Menampilkan bar live di bawah header: <b>model HP</b>, <b>CPU %</b>, <b>RAM terpakai</b>, <b>nama GPU + FPS</b>, dan <b>penyimpanan Video &amp; cache <code>tmp/</code></b> saat render berjalan. (Browser Android tidak membuka angka beban GPU % tanpa root, jadi ditampilkan model GPU asli + FPS live.)</p>
+      </div>
+      <div class="card">
         <div class="card-title">Preferensi &amp; Penyimpanan</div>
         <div class="setting-group">
-          <div class="setting-label">Watermark Default <span class="muted">(tersinkron dengan tab Render)</span></div>
+          <p class="hint" style="margin-bottom:10px;">Mengatur nama channel/watermark yang menempel di pojok video, membersihkan sisa frame render sementara (<code>tmp/</code>) supaya memori HP lega, dan mengembalikan semua setelan tampilan ke bawaan.</p>
+        <div class="setting-label">Watermark Default <span class="muted">(tersinkron dengan tab Render)</span></div>
           <input id="settingWatermark" type="text" class="text-input" maxlength="28" placeholder="Kosongkan jika bersih, misal: @dmsdev" />
         </div>
         <div class="btn-row" style="margin-top:10px;">
@@ -394,7 +403,8 @@
         </div>
       </div>
       <div class="card">
-        <div class="card-title">Dokumentasi</div>
+        <div class="card-title">Dokumentasi &amp; Export SKILL.md</div>
+        <p class="hint" style="margin-bottom:10px;">Ringkasan cara kerja <b>Code → Video v4.6</b> yang bisa disalin atau diunduh sebagai file <b><code>SKILL.md</code></b> — berguna buat ditempel ke AI lain biar AI-nya langsung paham format Story JSON 3D &amp; kode Canvas 2D aplikasi ini.</p>
         <div class="btn-row">
           <button id="btnCopyDocs" class="btn secondary">Salin Markdown</button>
           <button id="btnDownloadSkill" class="btn primary">Unduh SKILL.md</button>

@@ -602,16 +602,24 @@
   }
 
   // ---------- 2D Helpers ----------
-  const DOCS_MD = `# Code -> Video v3.6 + Cinema3D (Unified Render)
+  const DOCS_MD = `# Code -> Video v4.6 · DMsDev Studio
 
-## Satu Pintu Render (Tab Render)
-Pilih mode **3D Drama** atau **2D Canvas** langsung di tab **Render** — Audio, Kualitas, FPS, dan tombol **Render MP4** sudah disatukan.
+Aplikasi web lokal (PWA) untuk Termux Android yang merender animasi **3D Studio (Three.js)** dan **2D Canvas (JavaScript)** ke **MP4** via Node.js + FFmpeg.
+
+## Tab Render (Pusat Ekspor)
+Pilih mode **3D Studio** atau **2D Canvas**, atur kecepatan preview (\`0.5x / 1x / 2x\`), pilih preset resolusi (\`540p / 720p / 1080p\`), tambah audio opsional + tombol **Samakan Durasi**, pasang watermark opsional, lalu tekan **Render MP4**.
 
 ## Tab 3D & Google Drive
-Atur Story JSON, **Koneksi Otomatis Google Drive** (\`cinema3d_assets\`), dan cache aset lokal \`public/models/\`. Saat **Render MP4** ditekan, aset \`.hdr\`/\`.glb\` yang hilang akan otomatis diambil dari Drive.
+Pilih **Preset Scene 3D 1-Klik** (*Balap Kota Malam*, *Orbit Neon*, *Hutan Kabut*, *Studio Showcase*) atau edit/impor/ekspor **Story JSON**. Mendukung prop \`street\`, \`floor\`, \`lamp\`, \`lantern\`, \`tree\`, \`rock\`, \`car\`, \`particles\`, \`glb\`, dan \`hdri\`.
 
-## Tab 2D
-Edit template & kode Canvas 2D (\`ctx\`, \`W\`, \`H\`, \`t\`, \`frame\`, \`totalFrames\`, \`fps\`, \`P\`, \`rnd(seed)\`).`;
+## Tab 2D (Editor Canvas)
+Pilih template pill (*Partikel*, *Kubus 3D*, *Gelombang*, *Teks Intro*), edit kode Canvas 2D (\`ctx\`, \`W\`, \`H\`, \`t\`, \`frame\`, \`totalFrames\`, \`fps\`, \`P\`), dan ubah parameter lewat panel **Props**.
+
+## Tab Galeri & Penyimpanan
+Semua MP4 disimpan lokal di \`outputs/\` Termux (aman dari GitHub). Gunakan **Salin ke Galeri** untuk memindah ke *Movies/CodeVideo*, atau **Bersihkan Cache** untuk mengosongkan \`tmp/\`.
+
+## Tab Setting (Pengaturan)
+Atur tema warna (**Cyan / Violet**, **Emerald**, **Crimson**), tampilkan/sembunyikan panduan tab, watermark default, **Monitor Performa Real-Time** (HP, CPU %, RAM, GPU, FPS, penyimpanan), serta **Reset Pengaturan**.`;
 
   function seededRandom(seed) {
     const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
@@ -1458,4 +1466,88 @@ Edit template & kode Canvas 2D (\`ctx\`, \`W\`, \`H\`, \`t\`, \`frame\`, \`total
       setTimeout(() => { resetBtn.textContent = "Reset Pengaturan"; }, 1600);
     });
   }
+})();
+
+// === v4.6 Hooks: Real-Time Performance HUD (Device, CPU %, RAM, GPU name, FPS, Storage) ===
+(function initV46PerfHud() {
+  const HUD_KEY = "cv_perf_hud_v1";
+  const hud = document.getElementById("perfHud");
+  const toggle = document.getElementById("togglePerfHud");
+  if (!hud || !toggle) return;
+
+  let timer = null;
+  let rafId = null;
+  let frames = 0;
+  let lastFpsTs = performance.now();
+  let liveFps = 0;
+  let gpuName = "WebGL";
+
+  const detectGpu = () => {
+    try {
+      const c = document.createElement("canvas");
+      const gl = c.getContext("webgl") || c.getContext("experimental-webgl");
+      if (!gl) return "WebGL off";
+      const ext = gl.getExtension("WEBGL_debug_renderer_info");
+      if (ext) {
+        const raw = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || "");
+        const cleaned = raw.replace(/ANGLE\s*\([^,]*,\s*/i, "").replace(/\s*Direct3D.*|\s*OpenGL.*|\)+$/gi, "").trim();
+        return (cleaned || raw).slice(0, 26);
+      }
+      return String(gl.getParameter(gl.RENDERER) || "WebGL").slice(0, 22);
+    } catch (_) {
+      return "WebGL";
+    }
+  };
+  gpuName = detectGpu();
+
+  const fmt = (b) => {
+    const n = Number(b) || 0;
+    if (n >= 1024 * 1024 * 1024) return (n / (1024 * 1024 * 1024)).toFixed(2) + " GB";
+    if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + " MB";
+    if (n >= 1024) return (n / 1024).toFixed(0) + " KB";
+    return n + " B";
+  };
+
+  const fpsLoop = (now) => {
+    frames++;
+    if (now - lastFpsTs >= 1000) {
+      liveFps = Math.round((frames * 1000) / (now - lastFpsTs));
+      frames = 0;
+      lastFpsTs = now;
+    }
+    rafId = requestAnimationFrame(fpsLoop);
+  };
+
+  const poll = async () => {
+    try {
+      const r = await fetch("/api/stats");
+      const d = await r.json();
+      hud.innerHTML =
+        `<span><b>HP</b> ${d.device}</span>` +
+        `<span><b>CPU</b> ${d.cpuPct}% (${d.cores}c)</span>` +
+        `<span><b>RAM</b> ${d.ramPct}% (${fmt(d.ramUsedBytes)})</span>` +
+        `<span><b>GPU</b> ${gpuName} · ${liveFps}fps</span>` +
+        `<span><b>Disk</b> Video ${fmt(d.outputsBytes)} · tmp ${fmt(d.tmpBytes)}</span>`;
+    } catch (_) {
+      hud.innerHTML = `<span><b>Status</b> Server offline</span><span><b>GPU</b> ${gpuName} · ${liveFps}fps</span>`;
+    }
+  };
+
+  const setEnabled = (on) => {
+    toggle.checked = !!on;
+    hud.classList.toggle("hidden", !on);
+    try { localStorage.setItem(HUD_KEY, on ? "1" : "0"); } catch (_) {}
+    if (timer) { clearInterval(timer); timer = null; }
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    if (on) {
+      frames = 0;
+      lastFpsTs = performance.now();
+      rafId = requestAnimationFrame(fpsLoop);
+      poll();
+      timer = setInterval(poll, 1500);
+    }
+  };
+
+  toggle.addEventListener("change", () => setEnabled(toggle.checked));
+  try { setEnabled(localStorage.getItem(HUD_KEY) === "1"); } catch (_) { setEnabled(false); }
 })();

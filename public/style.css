@@ -1046,3 +1046,22 @@ input[type="checkbox"]:checked::after,
   padding-left: 18px;
 }
 .help-box-body li { margin-bottom: 4px; }
+/* === v4.6 Real-Time Performance HUD === */
+.perf-hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  padding: 6px 12px;
+  font-size: 11px;
+  line-height: 1.3;
+  color: #e2e8f0;
+  background: rgba(9, 13, 24, 0.92);
+  border-bottom: 1px solid var(--accent-border);
+  font-variant-numeric: tabular-nums;
+}
+.perf-hud b {
+  color: var(--accent-text);
+  margin-right: 3px;
+}
+.perf-hud.hidden { display: none; }
