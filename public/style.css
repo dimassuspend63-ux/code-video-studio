@@ -56,7 +56,7 @@ body {
   padding: 3px 8px;
   border-radius: 999px;
   background: var(--accent-soft);
-  color: #c4b5fd;
+  color: var(--accent-text);
   border: 1px solid rgba(167, 139, 250, 0.35);
 }
 
@@ -96,7 +96,7 @@ body {
   outline: none;
 }
 
-.input:focus, .code-input:focus { border-color: #8b5cf6; }
+.input:focus, .code-input:focus { border-color: var(--accent-a); box-shadow: 0 0 0 2px var(--accent-soft); outline: none; }
 
 .code-input {
   min-height: 250px;
@@ -123,7 +123,7 @@ body {
   color: var(--text);
 }
 
-.btn.primary { background: var(--accent); border-color: #8b5cf6; color: #fff; }
+.btn.primary { background: linear-gradient(135deg, var(--accent-a), var(--accent-b)); border-color: var(--accent-border); color: #fff; box-shadow: 0 4px 16px var(--accent-soft); }
 .btn.danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
 .btn.small { flex: 0 0 auto; min-width: 0; padding: 6px 10px; font-size: 12px; }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -131,7 +131,7 @@ body {
 .link-btn {
   background: none;
   border: none;
-  color: #a78bfa;
+  color: var(--accent-text);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -210,8 +210,9 @@ body {
 
 .chip.active {
   background: var(--accent-soft);
-  border-color: #8b5cf6;
-  color: #ede9fe;
+  border-color: var(--accent-a);
+  color: var(--accent-text);
+  box-shadow: 0 0 12px var(--accent-soft);
 }
 
 .summary-bar {
@@ -220,7 +221,7 @@ body {
   background: #0d101c;
   border: 1px solid var(--border);
   font-size: 12.5px;
-  color: #c4b5fd;
+  color: var(--accent-text);
   font-weight: 600;
   text-align: center;
 }
@@ -305,7 +306,7 @@ body {
 }
 
 .nav-btn .nav-icon { font-size: 15px; line-height: 1.1; }
-.nav-btn.active { color: #a78bfa; }
+.nav-btn.active { color: var(--accent-text); }
 
 .hidden { display: none !important; }
 
@@ -410,7 +411,7 @@ code {
   border: none;
   cursor: pointer;
 }
-.btn-resume { background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff; }
+.btn-resume { background: linear-gradient(135deg, var(--accent-a), var(--accent-b)); color: #fff; }
 .btn-discard { background: rgba(239,68,68,.18); color: #fca5a5; border: 1px solid rgba(239,68,68,.35); }
 
 
@@ -832,4 +833,154 @@ html[data-theme="crimson"] {
 .text-input:focus {
   border-color: var(--accent-a, #38bdf8);
   box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18);
+}
+
+/* === v4.4 Full Theme Unification: Sliders, Toggle Switches, Color Swatch & Template Pills === */
+.props-list {
+  gap: 14px;
+}
+.prop-item {
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(10, 14, 26, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+}
+.prop-label-row {
+  font-weight: 600;
+  color: #e2e8f0;
+}
+.prop-label-row span:last-child {
+  color: var(--accent-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom sleek range slider across Props & Render */
+input[type="range"],
+.prop-item input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent-a), var(--accent-b));
+  outline: none;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb,
+.prop-item input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #f8fafc;
+  border: 2.5px solid var(--accent-a);
+  box-shadow: 0 0 12px var(--accent-soft), 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+input[type="range"]::-moz-range-thumb,
+.prop-item input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #f8fafc;
+  border: 2.5px solid var(--accent-a);
+  box-shadow: 0 0 12px var(--accent-soft);
+}
+
+/* Custom liquid-glass toggle switch for ALL checkboxes */
+input[type="checkbox"],
+.toggle-row input[type="checkbox"],
+.prop-item input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  width: 44px;
+  height: 24px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+  flex-shrink: 0;
+  margin: 0;
+}
+input[type="checkbox"]::after,
+.toggle-row input[type="checkbox"]::after,
+.prop-item input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+input[type="checkbox"]:checked,
+.toggle-row input[type="checkbox"]:checked,
+.prop-item input[type="checkbox"]:checked {
+  background: linear-gradient(135deg, var(--accent-a), var(--accent-b));
+  border-color: var(--accent-border);
+  box-shadow: 0 0 12px var(--accent-soft);
+}
+input[type="checkbox"]:checked::after,
+.toggle-row input[type="checkbox"]:checked::after,
+.prop-item input[type="checkbox"]:checked::after {
+  transform: translateX(20px);
+  background: #ffffff;
+}
+
+/* Custom rounded color swatch picker */
+.prop-item input[type="color"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 58px;
+  height: 32px;
+  padding: 2px;
+  border-radius: 10px;
+  border: 1px solid var(--accent-border);
+  background: rgba(10, 14, 26, 0.85);
+  box-shadow: 0 0 10px var(--accent-soft);
+  cursor: pointer;
+}
+.prop-item input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.prop-item input[type="color"]::-webkit-color-swatch {
+  border: none;
+  border-radius: 7px;
+}
+
+/* Template 2D Pill Chips */
+#templateChips .chip {
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  transition: all 0.18s ease;
+}
+#templateChips .chip.active {
+  background: linear-gradient(135deg, var(--accent-a), var(--accent-b));
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 4px 14px var(--accent-soft);
+}
+
+/* Sleeker textarea & inputs matching theme */
+.input, .code-input {
+  border-radius: 12px;
+  background: rgba(9, 12, 22, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+.badge-v36 {
+  background: linear-gradient(135deg, var(--accent-soft), rgba(15, 23, 42, 0.65));
+  box-shadow: 0 0 14px var(--accent-soft);
+}
+.chip.active {
+  background: var(--accent-soft);
+}
+.toast {
+  border-radius: 12px;
 }

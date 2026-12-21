@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f111a" />
-  <title>Code → Video v4.3 · DMsDev Studio</title>
+  <title>Code → Video v4.4 · DMsDev Studio</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="style.css" />
@@ -46,7 +46,7 @@
         </span>
         <span class="dev3d-label">DMsDev</span>
       </div>
-      <span class="badge badge-v36">v4.3 · Studio</span>
+      <span class="badge badge-v36">v4.4 · Studio</span>
     </div>
   </header>
 
@@ -271,7 +271,8 @@
       <button type="button" class="tab-guide-close" aria-label="Sembunyikan panduan" title="Sembunyikan panduan">×</button></div>
       <div class="card">
         <label class="card-title" for="templateSelect">Template 2D</label>
-        <select id="templateSelect" class="input"></select>
+        <div id="templateChips" class="chip-row" data-group="template2d" style="margin:8px 0 6px;"></div>
+        <select id="templateSelect" class="input hidden" aria-hidden="true"></select>
         <p class="hint">Pilih template untuk mengisi kode. Kode bisa diedit sesudahnya.</p>
       </div>
 
@@ -338,7 +339,7 @@
     <!-- TAB 6: DOCS -->
     <section id="tab-docs" class="tab-panel">
       <div class="card">
-        <div class="card-title">Panduan Cepat Semua Fitur · v4.3</div>
+        <div class="card-title">Panduan Cepat Semua Fitur · v4.4</div>
         <ul class="guide-list">
           <li><strong>Render:</strong> Pilih mode 3D/2D, atur kecepatan preview, pilih Preset (540p / 720p / 1080p), lalu klik <em>Render MP4</em>. Render punya fitur <em>checkpoint</em> sehingga aman saat pindah aplikasi.</li>
           <li><strong>3D:</strong> Ubah scene lewat <em>Story JSON</em> (mendukung <code>street</code>, <code>lamp</code>, <code>car</code>, <code>tree</code>, <code>rock</code>, <code>particles</code>, <code>glb</code>, <code>hdri</code>).</li>

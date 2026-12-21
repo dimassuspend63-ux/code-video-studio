@@ -1368,3 +1368,40 @@ Edit template & kode Canvas 2D (\`ctx\`, \`W\`, \`H\`, \`t\`, \`frame\`, \`total
     });
   }
 })();
+
+// === v4.4 Hooks: Theme-Matched 2D Template Pill Chips ===
+(function initV44TemplateChips() {
+  const sel = document.getElementById("templateSelect");
+  const wrap = document.getElementById("templateChips");
+  if (!sel || !wrap) return;
+
+  const rebuild = () => {
+    wrap.innerHTML = "";
+    Array.from(sel.options).forEach((opt) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip" + (opt.value === sel.value ? " active" : "");
+      btn.textContent = opt.textContent;
+      btn.dataset.value = opt.value;
+      btn.addEventListener("click", () => {
+        sel.value = opt.value;
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+        wrap.querySelectorAll(".chip").forEach((b) => {
+          b.classList.toggle("active", b.dataset.value === sel.value);
+        });
+      });
+      wrap.appendChild(btn);
+    });
+  };
+
+  sel.addEventListener("change", () => {
+    wrap.querySelectorAll(".chip").forEach((b) => {
+      b.classList.toggle("active", b.dataset.value === sel.value);
+    });
+  });
+
+  // Initial build + observe dynamic option population from templates.js
+  rebuild();
+  const obs = new MutationObserver(rebuild);
+  obs.observe(sel, { childList: true });
+})();

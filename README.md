@@ -1,4 +1,4 @@
-# Code → Video v4.3 · DMsDev Studio
+# Code → Video v4.4 · DMsDev Studio
 
 Aplikasi web lokal (**PWA**) untuk **Termux (Android)** yang merender animasi **3D Studio (Three.js)** dan **2D Canvas (JavaScript)** langsung menjadi file **MP4** memakai Node.js + FFmpeg — tanpa perlu PC dan tanpa biaya API.
 
