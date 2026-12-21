@@ -1065,3 +1065,90 @@ input[type="checkbox"]:checked::after,
   margin-right: 3px;
 }
 .perf-hud.hidden { display: none; }
+
+/* === v4.7: Mode Ringan (HP Kentang) — polosan tanpa animasi/blur/bayangan === */
+body.lite-mode,
+body.lite-mode * {
+  animation: none !important;
+  transition: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  filter: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+body.lite-mode {
+  background: #0d1016 !important;
+  background-image: none !important;
+}
+body.lite-mode .app-header,
+body.lite-mode .perf-hud {
+  background: #141821 !important;
+  border-color: #262c3a !important;
+}
+body.lite-mode .card,
+body.lite-mode .tab-guide,
+body.lite-mode .help-box,
+body.lite-mode .docs-pre,
+body.lite-mode .text-input,
+body.lite-mode textarea {
+  background: #161b26 !important;
+  background-image: none !important;
+  border-color: #2a3242 !important;
+}
+body.lite-mode .bottom-nav {
+  background: #141821 !important;
+  background-image: none !important;
+  border-color: #2a3242 !important;
+}
+body.lite-mode .bottom-nav::before,
+body.lite-mode .bottom-nav::after {
+  display: none !important;
+}
+body.lite-mode .nav-liquid-pill {
+  background: #232b3b !important;
+  background-image: none !important;
+  border: 1px solid #3c4861 !important;
+}
+body.lite-mode .btn.primary,
+body.lite-mode .chip.active,
+body.lite-mode .link-btn:active {
+  background: #2b4f7a !important;
+  background-image: none !important;
+  border-color: #4f82bd !important;
+  color: #f8fafc !important;
+}
+body.lite-mode .btn.secondary,
+body.lite-mode .chip,
+body.lite-mode .link-btn {
+  background: #1c2230 !important;
+  background-image: none !important;
+  border-color: #2f384a !important;
+}
+body.lite-mode .btn.danger {
+  background: #3a1d24 !important;
+  background-image: none !important;
+  border-color: #7c3543 !important;
+}
+body.lite-mode .dev-cube-3d,
+body.lite-mode .dev-cube-wrap {
+  transform: none !important;
+}
+body.lite-mode .dev-badge {
+  background: #1a202c !important;
+  background-image: none !important;
+  border-color: #2f384a !important;
+}
+body.lite-mode .dev-badge-text {
+  background: none !important;
+  -webkit-text-fill-color: #dbeafe !important;
+  color: #dbeafe !important;
+}
+body.lite-mode input[type="checkbox"]:checked {
+  background: #3b82f6 !important;
+  background-image: none !important;
+}
+body.lite-mode input[type="range"]::-webkit-slider-thumb {
+  background: #60a5fa !important;
+  background-image: none !important;
+}

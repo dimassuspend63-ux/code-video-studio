@@ -602,7 +602,7 @@
   }
 
   // ---------- 2D Helpers ----------
-  const DOCS_MD = `# Code -> Video v4.6 · DMsDev Studio
+  const DOCS_MD = `# Code -> Video v4.7 · DMsDev Studio
 
 Aplikasi web lokal (PWA) untuk Termux Android yang merender animasi **3D Studio (Three.js)** dan **2D Canvas (JavaScript)** ke **MP4** via Node.js + FFmpeg.
 
@@ -1454,8 +1454,11 @@ Atur tema warna (**Cyan / Violet**, **Emerald**, **Crimson**), tampilkan/sembuny
         localStorage.removeItem("cv_ui_theme_v1");
         localStorage.removeItem("cv_guides_hidden_v1");
         localStorage.removeItem("cv_watermark_v1");
+        localStorage.removeItem("cv_lite_mode_v1");
       } catch (_) {}
       document.documentElement.removeAttribute("data-theme");
+      document.body.classList.remove("lite-mode");
+      const lt = document.getElementById("toggleLiteMode"); if (lt) lt.checked = false;
       document.querySelectorAll('.chip-row[data-group="uiTheme"] .chip').forEach((b) => {
         b.classList.toggle("active", b.dataset.theme === "cyber");
       });
@@ -1490,7 +1493,7 @@ Atur tema warna (**Cyan / Violet**, **Emerald**, **Crimson**), tampilkan/sembuny
       const ext = gl.getExtension("WEBGL_debug_renderer_info");
       if (ext) {
         const raw = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || "");
-        const cleaned = raw.replace(/ANGLE\s*\([^,]*,\s*/i, "").replace(/\s*Direct3D.*|\s*OpenGL.*|\)+$/gi, "").trim();
+        const cleaned = raw.replace(/ANGLE\s*\([^,]*,\s*/i, "").replace(/\s*Direct3D.*|\s*OpenGL.*|\)+$/gi, "").replace(/[,;:\s]+$/g, "").trim();
         return (cleaned || raw).slice(0, 26);
       }
       return String(gl.getParameter(gl.RENDERER) || "WebGL").slice(0, 22);
@@ -1550,4 +1553,24 @@ Atur tema warna (**Cyan / Violet**, **Emerald**, **Crimson**), tampilkan/sembuny
 
   toggle.addEventListener("change", () => setEnabled(toggle.checked));
   try { setEnabled(localStorage.getItem(HUD_KEY) === "1"); } catch (_) { setEnabled(false); }
+})();
+
+// === v4.7 Hooks: Mode Ringan (HP Kentang) — matikan animasi, blur, shadow ===
+(function initV47LiteMode() {
+  const LITE_KEY = "cv_lite_mode_v1";
+  const toggle = document.getElementById("toggleLiteMode");
+
+  const apply = (on) => {
+    document.body.classList.toggle("lite-mode", !!on);
+    if (toggle) toggle.checked = !!on;
+    try { localStorage.setItem(LITE_KEY, on ? "1" : "0"); } catch (_) {}
+  };
+
+  let initial = false;
+  try { initial = localStorage.getItem(LITE_KEY) === "1"; } catch (_) {}
+  apply(initial);
+
+  if (toggle) {
+    toggle.addEventListener("change", () => apply(toggle.checked));
+  }
 })();
