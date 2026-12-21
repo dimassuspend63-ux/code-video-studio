@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f111a" />
-  <title>Code → Video v4.2 · DMsDev Studio</title>
+  <title>Code → Video v4.3 · DMsDev Studio</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="style.css" />
@@ -46,7 +46,7 @@
         </span>
         <span class="dev3d-label">DMsDev</span>
       </div>
-      <span class="badge badge-v36">v4.2 · Studio</span>
+      <span class="badge badge-v36">v4.3 · Studio</span>
     </div>
   </header>
 
@@ -111,6 +111,7 @@
         <div class="audio-row">
           <button id="btnPickAudio" class="btn secondary">Pilih audio</button>
           <span id="audioLabel" class="hint">Format mp3, wav, m4a, ogg, aac, opus. Maks 100 MB.</span>
+          <button id="btnSyncAudioDur" type="button" class="btn secondary small hidden">Samakan Durasi</button>
           <button id="btnClearAudio" class="link-btn hidden">Hapus</button>
           <input id="audioFile" type="file" accept=".mp3,.wav,.m4a,.ogg,.aac,.opus,audio/*" hidden />
         </div>
@@ -125,6 +126,10 @@
             <button type="button" class="chip active" data-preset="hd">Shorts HD (720p · 30fps)</button>
             <button type="button" class="chip" data-preset="pro">Pro Max (1080p · 30fps)</button>
           </div>
+        </div>
+        <div class="setting-group">
+          <div class="setting-label">Watermark <span class="muted">(opsional, tampil di pojok video)</span></div>
+          <input id="watermarkInput" type="text" class="text-input" maxlength="28" placeholder="Kosongkan jika bersih, misal: @dmsdev" />
         </div>
         <div id="settings2dOnly">
           <div class="setting-group">
@@ -185,6 +190,18 @@
         <span class="tab-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M8 5l2 5M14 5l2 5"/></svg></span>
         <div><strong>Tab 3D — Editor Scene & Aset.</strong> Edit atau impor file <b>Story JSON</b> (kamera, lampu, jalanan, mobil 3D, partikel, teks), lalu tekan <b>Terapkan &amp; Buka Render</b>. Bagian bawah untuk sambung folder Google Drive (<code>.glb</code> / <code>.hdr</code>).</div>
       <button type="button" class="tab-guide-close" aria-label="Sembunyikan panduan" title="Sembunyikan panduan">×</button></div>
+      <div class="card">
+        <div class="card-header-row">
+          <span class="card-title">Preset Scene 3D (1-Klik)</span>
+          <span class="hint">Langsung pakai tanpa edit JSON</span>
+        </div>
+        <div class="chip-row" data-group="scene3dPreset">
+          <button type="button" class="chip active" data-scene="race">Balap Kota Malam</button>
+          <button type="button" class="chip" data-scene="orbit">Orbit Neon</button>
+          <button type="button" class="chip" data-scene="forest">Hutan Kabut</button>
+          <button type="button" class="chip" data-scene="showcase">Studio Showcase</button>
+        </div>
+      </div>
       <div class="card">
         <div class="card-header-row">
           <span class="card-title">Story JSON (3D Studio)</span>
@@ -321,7 +338,7 @@
     <!-- TAB 6: DOCS -->
     <section id="tab-docs" class="tab-panel">
       <div class="card">
-        <div class="card-title">Panduan Cepat Semua Fitur · v4.2</div>
+        <div class="card-title">Panduan Cepat Semua Fitur · v4.3</div>
         <ul class="guide-list">
           <li><strong>Render:</strong> Pilih mode 3D/2D, atur kecepatan preview, pilih Preset (540p / 720p / 1080p), lalu klik <em>Render MP4</em>. Render punya fitur <em>checkpoint</em> sehingga aman saat pindah aplikasi.</li>
           <li><strong>3D:</strong> Ubah scene lewat <em>Story JSON</em> (mendukung <code>street</code>, <code>lamp</code>, <code>car</code>, <code>tree</code>, <code>rock</code>, <code>particles</code>, <code>glb</code>, <code>hdri</code>).</li>

@@ -818,3 +818,18 @@ html[data-theme="crimson"] {
   border: 1px solid rgba(148, 163, 184, 0.18);
 }
 .storage-bar .hint { margin: 0; font-size: 12px; color: #cbd5e1; }
+/* === v4.3 Watermark Input === */
+.text-input {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(10, 14, 26, 0.72);
+  color: #f1f5f9;
+  font-size: 13px;
+  outline: none;
+}
+.text-input:focus {
+  border-color: var(--accent-a, #38bdf8);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18);
+}

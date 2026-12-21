@@ -1424,6 +1424,21 @@
         ctx.fillRect(0, H - barH, W, barH);
       }
 
+      // Optional custom watermark (@handle)
+      const wm = (window.__cvWatermark || this.story?.watermark || "").trim();
+      if (wm) {
+        ctx.save();
+        const fsize = Math.max(14, Math.round(W * 0.028));
+        ctx.font = `600 ${fsize}px system-ui, sans-serif`;
+        ctx.textAlign = "right";
+        ctx.textBaseline = "bottom";
+        ctx.fillStyle = "rgba(226, 232, 240, 0.72)";
+        ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
+        ctx.shadowBlur = 8;
+        ctx.fillText(wm, W - Math.round(W * 0.045), H - Math.round(H * 0.032));
+        ctx.restore();
+      }
+
       // Fade in / out
       const fi = Number(this.story.fade_in) || 0;
       const fo = Number(this.story.fade_out) || 0;

@@ -1172,3 +1172,199 @@ Edit template & kode Canvas 2D (\`ctx\`, \`W\`, \`H\`, \`t\`, \`frame\`, \`total
   document.querySelectorAll('.nav-btn[data-tab="gallery"]').forEach((n) => n.addEventListener("click", refresh));
   refresh();
 })();
+
+// === v4.3 Hooks: 3D Scene Presets, Optional Watermark & Audio Duration Auto-Sync ===
+(function initV43Studio() {
+  const WM_KEY = "cv_watermark_v1";
+
+  // 1. Optional Watermark (persisted in localStorage, shared with cinema3d.js)
+  const wmInput = document.getElementById("watermarkInput");
+  const applyWm = (val) => {
+    const clean = String(val || "").trim().slice(0, 28);
+    window.__cvWatermark = clean;
+    try { localStorage.setItem(WM_KEY, clean); } catch (_) {}
+    try { if (typeof c3d !== "undefined" && c3d && c3d.story) c3d.renderAt(c3dTime || 0); } catch (_) {}
+  };
+  if (wmInput) {
+    try {
+      const saved = localStorage.getItem(WM_KEY) || "";
+      wmInput.value = saved;
+      window.__cvWatermark = saved;
+    } catch (_) {
+      window.__cvWatermark = "";
+    }
+    wmInput.addEventListener("input", () => applyWm(wmInput.value));
+  }
+
+  // 2. 1-Click 3D Scene Preset Gallery (all pure-3D, max 2 real PointLights)
+  const SCENES = {
+    race: {
+      title: "Demo 3D — Balap Kota Malam",
+      width: 720, height: 1280, fps: 24, quality: "pro",
+      letterbox: 0, bloom: true, bloomStrength: 0.3,
+      words_per_caption: 4, caption_accent: "#38bdf8",
+      fade_in: 0.0, fade_out: 0.45,
+      world: {
+        sky: "night", city: true, exposure: 0.98,
+        props: [
+          { type: "street", pos: [0, 0, -24], w: 11, l: 120, color: 0x161a24, railing: true },
+          { type: "lamp", pos: [-5.2, 0, 2], arm: 1.6, color: 0x38bdf8, intensity: 12, light: true },
+          { type: "lamp", pos: [5.2, 0, -18], arm: -1.6, color: 0xc084fc, intensity: 12, light: true },
+          { type: "lamp", pos: [5.2, 0, -8], arm: -1.6, color: 0xffcc6a, intensity: 10, light: false },
+          { type: "lamp", pos: [-5.2, 0, -28], arm: 1.6, color: 0x38bdf8, intensity: 10, light: false },
+          { type: "car", pos: [-2.1, 0, 4], color: 0x0ea5e9, accent: 0x38bdf8, speed: 9.5, zMin: -46, zMax: 14, lights: true },
+          { type: "car", pos: [2.2, 0, -10], color: 0xe11d48, accent: 0xf43f5e, speed: 11.2, zMin: -46, zMax: 14, lights: true },
+          { type: "particles" }
+        ]
+      },
+      actors: {},
+      shots: [
+        { dur: 4.5, cam: { from: [3.8, 2.2, 11.5], to: [-2.8, 1.5, -2.5], lookFrom: [0, 0.85, -8], lookTo: [0, 0.85, -20] }, dayBadge: "3D STUDIO · v4.3", caption: "Jalanan kota malam dengan dua mobil sport 3D." },
+        { dur: 4.5, cam: { from: [-4.4, 2.8, -1.5], to: [2.6, 1.35, -18], lookFrom: [0.2, 0.9, -14], lookTo: [-0.3, 0.8, -32] }, caption: "Render MP4 langsung dari HP tanpa file GLB tambahan." }
+      ]
+    },
+    orbit: {
+      title: "Orbit Neon — Kota Futuristik",
+      width: 720, height: 1280, fps: 24, quality: "pro",
+      letterbox: 0, bloom: true, bloomStrength: 0.34,
+      words_per_caption: 4, caption_accent: "#c084fc",
+      fade_in: 0.0, fade_out: 0.4,
+      world: {
+        sky: "night", city: true, exposure: 1.02,
+        props: [
+          { type: "floor", pos: [0, 0, -6], w: 46, l: 46, color: 0x0f172a },
+          { type: "lamp", pos: [-6, 0, -4], arm: 1.4, color: 0xc084fc, intensity: 14, light: true },
+          { type: "lamp", pos: [6, 0, -10], arm: -1.4, color: 0x38bdf8, intensity: 14, light: true },
+          { type: "car", pos: [0, 0, -6], color: 0x8b5cf6, accent: 0x38bdf8, speed: 0, zMin: -20, zMax: 20, lights: true },
+          { type: "particles" }
+        ]
+      },
+      actors: {},
+      shots: [
+        { dur: 4.0, cam: { from: [8.5, 3.2, 3.0], to: [-8.5, 2.6, 1.0], lookFrom: [0, 0.9, -6], lookTo: [0, 0.9, -6] }, dayBadge: "ORBIT NEON", caption: "Kamera mengorbit halus di sekitar objek utama." },
+        { dur: 4.0, cam: { from: [-7.5, 2.2, -13.5], to: [6.5, 4.8, -1.5], lookFrom: [0, 0.9, -6], lookTo: [0, 0.9, -6] }, caption: "Cocok untuk intro produk, promo, dan showcase 3D." }
+      ]
+    },
+    forest: {
+      title: "Hutan Kabut — Jalur Misteri",
+      width: 720, height: 1280, fps: 24, quality: "pro",
+      letterbox: 0.06, bloom: false, bloomStrength: 0.15,
+      words_per_caption: 4, caption_accent: "#34d399",
+      fade_in: 0.0, fade_out: 0.5,
+      world: {
+        sky: "dusk", city: false, exposure: 0.9,
+        props: [
+          { type: "floor", pos: [0, 0, -18], w: 60, l: 80, color: 0x101815 },
+          { type: "tree", pos: [-4.2, 0, -6], scale: 1.2 },
+          { type: "tree", pos: [4.6, 0, -10], scale: 1.1 },
+          { type: "tree", pos: [-5.0, 0, -18], scale: 1.35 },
+          { type: "tree", pos: [4.2, 0, -24], scale: 1.25 },
+          { type: "rock", pos: [-2.2, 0, -8], scale: 1.0 },
+          { type: "rock", pos: [2.6, 0, -15], scale: 1.2 },
+          { type: "lantern", pos: [-1.4, 0, -9], color: 0xffb36b, intensity: 10 },
+          { type: "lantern", pos: [1.5, 0, -19], color: 0x38bdf8, intensity: 9 },
+          { type: "particles" }
+        ]
+      },
+      actors: {},
+      shots: [
+        { dur: 4.5, cam: { from: [0.6, 1.8, 2.0], to: [-0.4, 1.7, -12.0], lookFrom: [0, 1.5, -14], lookTo: [0, 1.6, -26] }, dayBadge: "HUTAN KABUT", caption: "Suasana malam tenang untuk cerita misteri atau horor." },
+        { dur: 4.5, cam: { from: [-2.4, 2.6, -10.0], to: [1.8, 2.2, -22.0], lookFrom: [0, 1.4, -22], lookTo: [0, 1.3, -34] }, caption: "Tambahkan audio VO agar langsung siap upload." }
+      ]
+    },
+    showcase: {
+      title: "Studio Showcase — Dua Mobil",
+      width: 720, height: 1280, fps: 24, quality: "pro",
+      letterbox: 0, bloom: true, bloomStrength: 0.28,
+      words_per_caption: 4, caption_accent: "#f43f5e",
+      fade_in: 0.0, fade_out: 0.4,
+      world: {
+        sky: "night", city: false, exposure: 1.05,
+        props: [
+          { type: "floor", pos: [0, 0, -8], w: 40, l: 40, color: 0x111827 },
+          { type: "lamp", pos: [-5, 0, -6], arm: 1.2, color: 0x38bdf8, intensity: 14, light: true },
+          { type: "lamp", pos: [5, 0, -6], arm: -1.2, color: 0xf43f5e, intensity: 14, light: true },
+          { type: "car", pos: [-2.0, 0, -7], color: 0x0ea5e9, accent: 0x38bdf8, speed: 0, rotY: 0.22, lights: true },
+          { type: "car", pos: [2.0, 0, -8], color: 0xe11d48, accent: 0xf43f5e, speed: 0, rotY: -0.22, lights: true },
+          { type: "particles" }
+        ]
+      },
+      actors: {},
+      shots: [
+        { dur: 4.0, cam: { from: [0, 1.65, 2.8], to: [0, 2.2, -1.0], lookFrom: [0, 0.8, -7.5], lookTo: [0, 0.8, -7.5] }, dayBadge: "SHOWCASE", caption: "Tampilan panggung bersih untuk sorotan utama." },
+        { dur: 4.0, cam: { from: [5.5, 2.0, -2.5], to: [-5.5, 2.0, -2.5], lookFrom: [0, 0.85, -7.5], lookTo: [0, 0.85, -7.5] }, caption: "Ekspor Story JSON untuk disimpan atau dibagikan." }
+      ]
+    }
+  };
+
+  document.querySelectorAll('.chip-row[data-group="scene3dPreset"] .chip').forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const sc = SCENES[btn.dataset.scene];
+      if (!sc) return;
+      document.querySelectorAll('.chip-row[data-group="scene3dPreset"] .chip').forEach((b) => {
+        b.classList.toggle("active", b === btn);
+      });
+      const ta = document.getElementById("c3dJsonInput");
+      const applyBtn = document.getElementById("btnC3dApply");
+      if (ta) {
+        ta.value = JSON.stringify(sc, null, 2);
+        if (applyBtn) applyBtn.click();
+      }
+    });
+  });
+
+  // 3. Auto-detect audio duration & 1-click "Samakan Durasi"
+  const audioInput = document.getElementById("audioFile");
+  const syncBtn = document.getElementById("btnSyncAudioDur");
+  const clearBtn = document.getElementById("btnClearAudio");
+  const audioLabel = document.getElementById("audioLabel");
+  let lastAudioDur = 0;
+
+  if (audioInput && syncBtn) {
+    audioInput.addEventListener("change", () => {
+      const file = audioInput.files && audioInput.files[0];
+      if (!file) { syncBtn.classList.add("hidden"); lastAudioDur = 0; return; }
+      const url = URL.createObjectURL(file);
+      const probe = new Audio();
+      probe.preload = "metadata";
+      probe.onloadedmetadata = () => {
+        if (Number.isFinite(probe.duration) && probe.duration > 0.2) {
+          lastAudioDur = probe.duration;
+          syncBtn.textContent = `Samakan (${lastAudioDur.toFixed(1)}s)`;
+          syncBtn.classList.remove("hidden");
+          if (audioLabel) audioLabel.textContent = `${file.name} (${lastAudioDur.toFixed(1)}s)`;
+        }
+        URL.revokeObjectURL(url);
+      };
+      probe.onerror = () => URL.revokeObjectURL(url);
+      probe.src = url;
+    });
+
+    if (clearBtn) {
+      clearBtn.addEventListener("click", () => { syncBtn.classList.add("hidden"); lastAudioDur = 0; });
+    }
+
+    syncBtn.addEventListener("click", () => {
+      if (!lastAudioDur) return;
+      const ta = document.getElementById("c3dJsonInput");
+      if (ta && ta.value) {
+        try {
+          const obj = JSON.parse(ta.value);
+          if (Array.isArray(obj.shots) && obj.shots.length > 0) {
+            const sumPrev = obj.shots.slice(0, -1).reduce((a, s) => a + (Number(s.dur) || 0), 0);
+            const lastDur = Math.max(0.5, Number((lastAudioDur - sumPrev).toFixed(2)));
+            obj.shots[obj.shots.length - 1].dur = lastDur;
+            ta.value = JSON.stringify(obj, null, 2);
+            const pill = document.getElementById("previewStatusPill");
+            if (pill) pill.textContent = `Sync ${lastAudioDur.toFixed(1)}s`;
+          }
+        } catch (_) {}
+      }
+      if (typeof state !== "undefined" && state.settings) {
+        state.settings.duration = Math.max(1, Math.round(lastAudioDur));
+      }
+      syncBtn.textContent = "Tersinkron!";
+      setTimeout(() => { syncBtn.textContent = `Samakan (${lastAudioDur.toFixed(1)}s)`; }, 1600);
+    });
+  }
+})();

@@ -914,7 +914,7 @@ if (require.main === module) {
     const cfg = loadDriveConfig();
     console.log("");
     console.log("\x1b[38;5;39m╭──────────────────────────────────────────╮\x1b[0m");
-    console.log("\x1b[38;5;39m│\x1b[0m  \x1b[1;38;5;141m◆ CODE → VIDEO v4.2\x1b[0m \x1b[38;5;81m· Liquid Glass\x1b[0m    \x1b[38;5;39m│\x1b[0m");
+    console.log("\x1b[38;5;39m│\x1b[0m  \x1b[1;38;5;141m◆ CODE → VIDEO v4.3\x1b[0m \x1b[38;5;81m· Liquid Glass\x1b[0m    \x1b[38;5;39m│\x1b[0m");
     console.log("\x1b[38;5;39m╰──────────────────────────────────────────╯\x1b[0m");
     console.log(`  \x1b[32m●\x1b[0m Web App : \x1b[1;36mhttp://localhost:${PORT}\x1b[0m`);
     console.log(`  \x1b[34m●\x1b[0m Lokal   : ${HOST}:${PORT}  (Checkpoint Resume aktif)`);
