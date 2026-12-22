@@ -1,42 +1,28 @@
-# Code → Video v4.6 · DMsDev Studio
+# Kode -> Video v6.3 · DMsDev Studio
 
-Aplikasi web lokal (**PWA**) untuk **Termux (Android)** yang merender animasi **3D Studio (Three.js)** dan **2D Canvas (JavaScript)** langsung menjadi file **MP4** memakai Node.js + FFmpeg — tanpa perlu PC dan tanpa biaya API.
+Aplikasi web lokal (PWA) untuk Termux (Android) yang merender animasi **3D Studio (Three.js)**, **2D Canvas (JavaScript)**, dan **Motion Studio berbasis layer (ala Alight Motion)** langsung menjadi file **MP4** menggunakan Node.js + FFmpeg — tanpa perlu PC, tanpa `node_modules` eksternal, dan tanpa biaya API.
 
 Dibuat oleh **M. Dimas Abdurahman (`DMsDev`)**.
 
-## Fitur Utama
-- **3D Studio (`cinema3d.js`)** — Demo bawaan *Balap Kota Malam* dengan 2 mobil sport 3D prosedural (`type: "car"`), lampu neon hemat GPU, langit kota, partikel, dan auto-recovery jika WebGL di-reset Android.
-- **2D Canvas Editor** — Tulis atau pilih template kode animasi JavaScript 2D dengan panel properti dan penyimpanan proyek lokal.
-- **Checkpoint & Resume** — Frame render tersimpan di `tmp/` Termux, jadi tetap aman dilanjutkan kalau berpindah aplikasi.
-- **Navbar Liquid Glass** — Bisa diklik atau digeser langsung dengan jari, lengkap dengan ikon SVG seragam dan 3 pilihan tema warna (`Cyan/Violet`, `Emerald`, `Crimson`).
-- **Preset Render 1-Klik** — `Cepat (540p · 24fps)`, `Shorts HD (720p · 30fps)`, dan `Pro Max (1080p · 30fps)` + kecepatan preview `0.5x / 1x / 2x`.
-- **Manajemen Storage di Tab Galeri** — Lihat ukuran `outputs/` & `tmp/` serta bersihkan cache `tmp/` langsung dari aplikasi.
-- **100% Tanpa Dependency npm Eksternal** — Hanya butuh Node.js ≥ 18 dan FFmpeg bawaan Termux.
+## Fitur Utama (`v6.3`)
+- **Motion Studio (ala Alight Motion)** — Editor berbasis layer (sebelum render) dengan auto-hide inspector (preview membesar otomatis saat idle), tombol **Hapus** mengambang, keyframe ◆ + easing (`Linear`, `Ease In`, `Ease Out`, `In-Out`, `Bounce`), 9 bentuk vektor, teks/subtitle (font, warna, rata, stroke, shadow), blend modes, FX warna, PNG snapshot, dan simpan proyek `.am.json`.
+- **Audio Asli Video + BGM Mix** — Saat ekspor MP4 dari Studio, audio asli dari layer video dan musik latar (BGM) otomatis di-mix via FFmpeg.
+- **Ekspor Cepat + ETA Live** — Pilihan FPS ekspor (`15 / 24 / 30 fps`) dengan estimasi sisa waktu real-time.
+- **3D Studio (`cinema3d.js`)** — Demo bawaan *Balap Kota Malam*, 4 preset scene, mobil sport prosedural, auto-recovery WebGL, dan integrasi Google Drive (`models/`).
+- **2D Canvas Editor** — Editor kode animasi Canvas 2D dengan template siap pakai, panel properti, dan penyimpanan proyek lokal.
+- **Monitor Performa Real-Time & Mode Ringan (HP Kentang)** — Pantau model HP, CPU %, RAM, GPU + FPS live, ukuran `outputs/` & `tmp/`, plus tombol ON/OFF polosan anti-lag.
+- **Checkpoint & Resume + 0 Dependency** — Aman saat pindah aplikasi; hanya butuh Node.js >= 18 dan FFmpeg bawaan Termux.
 
-## Cara Install di Termux (Otomatis)
-
-Jalankan perintah ini di Termux (ganti `<USERNAME>` dan `<NAMA_REPO>` dengan URL repo GitHub kamu):
-
+## Cara Instal di Termux (Otomatis)
 ```bash
 pkg update -y && pkg install -y git && git clone https://github.com/dimassuspend63-ux/code-video-studio.git ~/code-video && cd ~/code-video && bash install.sh
 ```
 
-Script `install.sh` otomatis akan:
-1. Menjalankan `pkg update -y && pkg upgrade -y`
-2. Menginstal `nodejs`, `ffmpeg`, `git`, `unzip`, dan `curl`
-3. Meminta izin penyimpanan Android (`termux-setup-storage`)
-4. Menyiapkan folder `outputs/`, `tmp/`, dan `models/`
-5. Membuat shortcut **Termux:Widget**:
-   - `~/.shortcuts/CodeVideo.sh` (menyalakan server & memakai ulang 1 tab Chrome yang sama)
-   - `~/.shortcuts/tasks/StopCodeVideo.sh` (menghentikan server dengan bersih)
-
 ## Cara Menjalankan
-- **Lewat Termux**:
-  ```bash
-  cd ~/code-video && node server.js
-  ```
-  Lalu buka `http://localhost:3000` di Chrome.
-- **Lewat Termux:Widget**: Tambahkan widget `CodeVideo.sh` (Start) dan `StopCodeVideo.sh` (Stop) ke layar utama HP.
+```bash
+cd ~/code-video && node server.js
+```
+Lalu buka `http://localhost:3000` di Chrome.
 
 ## Cara Update
 ```bash
@@ -45,13 +31,7 @@ cd ~/code-video && git pull
 File pribadi seperti `outputs/` dan `drive_config.json` tidak akan tertimpa.
 
 ## Privasi & `.gitignore`
-Repo ini sudah dilengkapi `.gitignore` sehingga:
-- Video hasil render di `outputs/` (`.mp4`)
-- Cache frame di `tmp/`
-- Konfigurasi Google Drive `drive_config.json`
-- Aset model lokal `models/*.glb` / `*.hdr`
-
-**tidak akan pernah ikut ter-upload** saat kamu melakukan `git push` ke GitHub.
+Folder `outputs/`, `tmp/`, `models/`, dan file `drive_config.json` tidak akan pernah ikut ter-upload saat `git push`.
 
 ## Lisensi
-[MIT License](LICENSE) © 2026 M. Dimas Abdurahman (`DMsDev`).
+[MIT](LICENSE) © 2026 M. Dimas Abdurahman (`DMsDev`).
