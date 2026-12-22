@@ -1739,3 +1739,55 @@ body.lite-mode .am-add-fab { background:#38bdf8 !important; }
 .tab-panel {
   padding-bottom: 96px;
 }
+
+/* === v6.2.2 Fit Canvas Aspect Ratio (No Black Sidebars) & Single-Line Timecode === */
+.am-stage-shell {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+}
+.am-studio-card .am-canvas-wrap {
+  width: auto !important;
+  max-width: 100% !important;
+  margin: 0 auto !important;
+  background: #05070d;
+  border-radius: 12px;
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  max-height: clamp(270px, 46vh, 430px) !important;
+}
+.am-studio-card .am-canvas-wrap #amCanvas {
+  width: auto !important;
+  height: auto !important;
+  max-width: 100% !important;
+  max-height: clamp(266px, 45.5vh, 426px) !important;
+  display: block;
+}
+.am-studio-card.has-selection .am-canvas-wrap {
+  max-height: clamp(240px, 34vh, 330px) !important;
+}
+.am-studio-card.has-selection .am-canvas-wrap #amCanvas {
+  max-height: clamp(236px, 33.5vh, 326px) !important;
+}
+.am-stage-shell .am-float-del {
+  top: 6px;
+  right: 6px;
+}
+.am-transport {
+  gap: 5px !important;
+}
+.am-transport .studio-icon-btn {
+  min-width: 32px !important;
+  height: 34px !important;
+}
+.am-transport .studio-play-btn {
+  min-width: 40px !important;
+  height: 34px !important;
+}
+.am-transport .studio-timecode {
+  white-space: nowrap !important;
+  font-size: 10px !important;
+  text-align: center;
+}
