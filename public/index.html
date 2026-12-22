@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f111a" />
-  <title>Code → Video v5.0 · Motion Studio</title>
+  <title>Code → Video v6.0 · AM Layer Studio</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="style.css" />
@@ -46,7 +46,7 @@
         </span>
         <span class="dev3d-label">DMsDev</span>
       </div>
-      <span class="badge badge-v36">v5.0 · Studio</span>
+      <span class="badge badge-v36">v6.0 · Studio</span>
     </div>
   </header>
   <div id="perfHud" class="perf-hud hidden" aria-live="polite"></div>
@@ -321,164 +321,179 @@
 
     <!-- TAB 4: GALERI -->
     
-    <!-- TAB STUDIO: POST-RENDER EDITOR (ALA ALIGHT MOTION / AFTER EFFECTS) -->
+        <!-- TAB STUDIO v6.0: ALIGHT MOTION-STYLE LAYER EDITOR -->
     <section id="tab-studio" class="tab-panel">
-      <div class="card studio-card">
-        <div class="card-header-row" style="margin-bottom:8px;">
-          <div>
-            <span class="card-title">Motion Studio</span>
-            <span class="studio-source-pill" id="studioSourceName">Belum ada video</span>
+      <div class="card am-studio-card">
+        <div class="am-topbar">
+          <div class="am-proj-info">
+            <div class="am-proj-title" id="amProjName">Proyek Baru</div>
+            <div class="am-proj-sub" id="amProjBadge">9:16 · 720p · 30fps</div>
           </div>
-          <button type="button" id="btnStudioPickGallery" class="link-btn">Pilih Video</button>
-        </div>
-
-        <div class="studio-stage" id="studioStage">
-          <video id="studioVideo" playsinline preload="metadata"></video>
-          <div class="studio-vignette hidden" id="studioVignette"></div>
-          <div class="studio-text-overlay hidden" id="studioTextOverlay"></div>
-          <div class="studio-empty" id="studioEmpty">
-            <p>Belum ada video di timeline.</p>
-            <p class="hint">Render video baru atau klik <b>Edit</b> pada video di tab <b>Galeri</b>.</p>
+          <div class="am-top-actions">
+            <button type="button" id="btnAmProjSettings" class="studio-icon-btn" title="Pengaturan Proyek"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+            <button type="button" id="btnAmExportOpen" class="btn primary small" title="Ekspor"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Ekspor</span></button>
           </div>
         </div>
 
-        <div class="studio-transport">
-          <button type="button" id="btnStudioStepBack" class="studio-icon-btn" title="-0.1 detik">⏮</button>
-          <button type="button" id="btnStudioPlay" class="studio-play-btn" title="Putar / Jeda">▶</button>
-          <button type="button" id="btnStudioStepFwd" class="studio-icon-btn" title="+0.1 detik">⏭</button>
-          <span class="studio-timecode" id="studioTimecode">00:00.0 / 00:00.0</span>
-          <button type="button" id="btnStudioLoop" class="studio-chip-mini active" title="Loop">Loop</button>
+        <div class="am-canvas-wrap" id="amCanvasWrap">
+          <canvas id="amCanvas" width="720" height="1280"></canvas>
         </div>
 
-        <!-- Multi-track timeline ala Alight Motion -->
-        <div class="studio-timeline" id="studioTimeline">
-          <div class="tl-ruler" id="tlRuler"></div>
-          <div class="tl-playhead" id="tlPlayhead"></div>
-          <div class="tl-track">
-            <span class="tl-label">VID</span>
-            <div class="tl-lane">
-              <div class="tl-bar tl-bar-video" id="tlVideoBar"><span>Video Utama</span></div>
+        <div class="am-progress-track"><div class="am-progress-fill" id="amExportBar"></div></div>
+
+        <div class="am-transport">
+          <button type="button" id="btnAmUndo" class="studio-icon-btn" title="Undo"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg></button>
+          <button type="button" id="btnAmRedo" class="studio-icon-btn" title="Redo"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg></button>
+          <button type="button" id="btnAmStepBack" class="studio-icon-btn" title="-1 Frame"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="5" y="6" width="2.2" height="12" rx="1"/><polygon points="18,6 8.5,12 18,18"/></svg></button>
+          <button type="button" id="btnAmPlay" class="studio-play-btn" title="Putar / Jeda"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><polygon points="7,5 19,12 7,19"/></svg></button>
+          <button type="button" id="btnAmStepFwd" class="studio-icon-btn" title="+1 Frame"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><polygon points="6,6 15.5,12 6,18"/><rect x="16.8" y="6" width="2.2" height="12" rx="1"/></svg></button>
+          <span class="studio-timecode" id="amTimecode">00:00.00 / 00:08.00</span>
+          <button type="button" id="btnAmAdd" class="am-add-fab" title="Tambah Layer">+</button>
+        </div>
+
+        <div class="am-layer-actions">
+          <button type="button" id="btnAmTrimIn" class="am-act-btn">Trim In</button>
+          <button type="button" id="btnAmSplit" class="am-act-btn">Split</button>
+          <button type="button" id="btnAmTrimOut" class="am-act-btn">Trim Out</button>
+          <button type="button" id="btnAmDup" class="am-act-btn">Duplikat</button>
+          <button type="button" id="btnAmUp" class="am-act-btn">↑</button>
+          <button type="button" id="btnAmDown" class="am-act-btn">↓</button>
+          <button type="button" id="btnAmDel" class="am-act-btn danger">Hapus</button>
+        </div>
+
+        <div class="am-timeline-body" id="amTimelineBody">
+          <div class="am-ruler" id="amRuler"><span>0.0s</span><span>4.0s</span><span>8.0s</span></div>
+          <div class="am-playhead" id="amPlayhead"></div>
+          <div class="am-layers-list" id="amLayersList"></div>
+        </div>
+
+        <div id="amNoLayerHint" class="hint" style="text-align:center;padding:8px 0;">Pilih layer di kanvas atau timeline, atau tekan <b>+</b> untuk menambah Teks, Bentuk, Media, atau Audio.</div>
+
+        <div id="amInspectorWrap" class="hidden">
+          <div class="studio-tool-tabs am-itabs" id="amInspectorTabs">
+            <button type="button" class="studio-tab active" data-itool="transform">Transform</button>
+            <button type="button" class="studio-tab" data-itool="text">Teks</button>
+            <button type="button" class="studio-tab" data-itool="blend">Blend</button>
+            <button type="button" class="studio-tab" data-itool="style">Border</button>
+            <button type="button" class="studio-tab" data-itool="fx">Efek</button>
+          </div>
+
+          <!-- Move & Transform + Keyframe + Easing -->
+          <div class="am-ipanel active" data-ipanel="transform">
+            <div class="am-grid2">
+              <div><label class="am-lbl">Posisi X</label><input type="number" id="amPosX" class="text-input am-num" value="0" /></div>
+              <div><label class="am-lbl">Posisi Y</label><input type="number" id="amPosY" class="text-input am-num" value="0" /></div>
+            </div>
+            <div class="setting-row" style="margin-top:8px;"><label>Rotasi</label><b id="lblAmRot">0°</b></div>
+            <input type="range" id="amRot" min="-180" max="180" step="1" value="0" />
+            <div class="setting-row" style="margin-top:8px;">
+              <label>Skala (<b id="lblAmScaleX">100%</b>)</label>
+              <button type="button" id="btnAmLockScale" class="studio-chip-mini active">Kunci Rasio</button>
+            </div>
+            <div class="am-grid2">
+              <input type="range" id="amScaleX" min="0.1" max="3" step="0.02" value="1" />
+              <input type="range" id="amScaleY" min="0.1" max="3" step="0.02" value="1" />
+            </div>
+            <div class="setting-row" style="margin-top:8px;"><label>Skew X / Y</label><b id="lblAmSkew">0° / 0°</b></div>
+            <div class="am-grid2">
+              <input type="range" id="amSkewX" min="-45" max="45" step="1" value="0" />
+              <input type="range" id="amSkewY" min="-45" max="45" step="1" value="0" />
+            </div>
+            <div class="am-kf-row">
+              <button type="button" id="btnAmKeyframe" class="btn secondary small am-kf-btn">◆ Keyframe</button>
+              <span class="hint" id="lblAmKfCount">0 KF</span>
+              <button type="button" id="btnAmResetTransform" class="link-btn">Reset Transform</button>
+            </div>
+            <div class="setting-label" style="margin-top:8px;">Easing Grafik (min. 2 keyframe)</div>
+            <div class="chip-row" id="amEasingChips">
+              <button type="button" class="chip active" data-ease="linear">Linear</button>
+              <button type="button" class="chip" data-ease="easeIn">Ease In</button>
+              <button type="button" class="chip" data-ease="easeOut">Ease Out</button>
+              <button type="button" class="chip" data-ease="easeInOut">In-Out</button>
+              <button type="button" class="chip" data-ease="bounce">Bounce</button>
             </div>
           </div>
-          <div class="tl-track">
-            <span class="tl-label">FX</span>
-            <div class="tl-lane">
-              <div class="tl-bar tl-bar-fx" id="tlFxBar"><span>Normal</span></div>
+
+          <!-- Edit Teks -->
+          <div class="am-ipanel" data-ipanel="text">
+            <textarea id="amTextInput" class="text-input" rows="2" placeholder="Ketik teks / subtitle..."></textarea>
+            <div class="am-grid2" style="margin-top:8px;">
+              <div>
+                <label class="am-lbl">Font</label>
+                <select id="amTextFont" class="text-input">
+                  <option value="Roboto, sans-serif">Roboto</option>
+                  <option value="'Open Sans', sans-serif">Open Sans</option>
+                  <option value="Lato, sans-serif">Lato</option>
+                  <option value="Georgia, serif">Serif (Georgia)</option>
+                  <option value="monospace">Monospace</option>
+                </select>
+              </div>
+              <div style="display:flex;gap:6px;align-items:flex-end;">
+                <button type="button" id="amTextBold" class="studio-chip-mini" style="flex:1;height:36px;"><b>B</b></button>
+                <button type="button" id="amTextItalic" class="studio-chip-mini" style="flex:1;height:36px;"><i>I</i></button>
+              </div>
+            </div>
+            <div class="setting-row" style="margin-top:8px;"><label>Ukuran</label><b id="lblAmTextSize">48px</b></div>
+            <input type="range" id="amTextSize" min="16" max="140" step="2" value="48" />
+            <div class="chip-row" id="amTextAlignChips" style="margin-top:8px;">
+              <button type="button" class="chip" data-align="left">Kiri</button>
+              <button type="button" class="chip active" data-align="center">Tengah</button>
+              <button type="button" class="chip" data-align="right">Kanan</button>
             </div>
           </div>
-          <div class="tl-track">
-            <span class="tl-label">TXT</span>
-            <div class="tl-lane">
-              <div class="tl-bar tl-bar-txt hidden" id="tlTxtBar"><span>Teks Overlay</span></div>
+
+          <!-- Blending & Opacity -->
+          <div class="am-ipanel" data-ipanel="blend">
+            <div class="setting-row"><label>Opacity</label><b id="lblAmOpacity">100%</b></div>
+            <input type="range" id="amOpacity" min="0" max="100" step="1" value="100" />
+            <div class="setting-label" style="margin-top:10px;">Blend Mode</div>
+            <select id="amBlend" class="text-input">
+              <option value="source-over">Normal</option>
+              <option value="multiply">Gelapkan (Multiply)</option>
+              <option value="screen">Cerahkan (Screen)</option>
+              <option value="overlay">Kontras (Overlay)</option>
+              <option value="darken">Darken</option>
+              <option value="lighten">Lighten</option>
+              <option value="difference">Perbedaan (Difference)</option>
+              <option value="hue">Warna (Hue)</option>
+            </select>
+          </div>
+
+          <!-- Color, Border & Shadow -->
+          <div class="am-ipanel" data-ipanel="style">
+            <div class="setting-row"><label>Warna Isi / Teks</label><input type="color" id="amFillColor" value="#38bdf8" /></div>
+            <div class="am-swatches" id="amColorSwatches"></div>
+            <label class="toggle-line" style="margin-top:10px;"><input type="checkbox" id="amStrokeOn" /><span>Stroke / Border</span></label>
+            <div class="setting-row" style="margin-top:6px;"><label>Tebal (<b id="lblAmStrokeWidth">4px</b>)</label><input type="color" id="amStrokeColor" value="#ffffff" /></div>
+            <input type="range" id="amStrokeWidth" min="1" max="20" step="1" value="4" />
+            <label class="toggle-line" style="margin-top:10px;"><input type="checkbox" id="amShadowOn" /><span>Bayangan (Shadow)</span></label>
+            <div class="setting-row" style="margin-top:6px;"><label>Ukuran (<b id="lblAmShadowSize">12px</b>)</label><input type="color" id="amShadowColor" value="#000000" /></div>
+            <input type="range" id="amShadowSize" min="0" max="40" step="1" value="12" />
+          </div>
+
+          <!-- FX -->
+          <div class="am-ipanel" data-ipanel="fx">
+            <div class="chip-row" id="amFxPresets">
+              <button type="button" class="chip active" data-preset="normal">Normal</button>
+              <button type="button" class="chip" data-preset="cinematic">Cinematic</button>
+              <button type="button" class="chip" data-preset="cold">Cold Horror</button>
+              <button type="button" class="chip" data-preset="neon">Neon Pop</button>
+              <button type="button" class="chip" data-preset="vintage">Vintage</button>
+              <button type="button" class="chip" data-preset="bw">B&amp;W</button>
             </div>
-          </div>
-          <div class="tl-track">
-            <span class="tl-label">BGM</span>
-            <div class="tl-lane">
-              <div class="tl-bar tl-bar-bgm hidden" id="tlBgmBar"><span>Musik Latar</span></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Tool Tabs ala AM/AE -->
-        <div class="studio-tool-tabs" id="studioToolTabs">
-          <button type="button" class="studio-tab active" data-stool="trim">Potong</button>
-          <button type="button" class="studio-tab" data-stool="fx">Warna &amp; FX</button>
-          <button type="button" class="studio-tab" data-stool="text">Teks</button>
-          <button type="button" class="studio-tab" data-stool="audio">Audio</button>
-        </div>
-
-        <div class="studio-panel active" data-spanel="trim">
-          <div class="setting-row">
-            <label>Mulai (In): <b id="lblTrimStart">0.0s</b></label>
-            <button type="button" id="btnSetInNow" class="link-btn">Pakai Posisi Ini</button>
-          </div>
-          <input type="range" id="stTrimStart" min="0" max="10" step="0.1" value="0" />
-          <div class="setting-row" style="margin-top:8px;">
-            <label>Akhir (Out): <b id="lblTrimEnd">0.0s</b></label>
-            <button type="button" id="btnSetOutNow" class="link-btn">Pakai Posisi Ini</button>
-          </div>
-          <input type="range" id="stTrimEnd" min="0" max="10" step="0.1" value="10" />
-          <div class="setting-label" style="margin-top:10px;">Kecepatan Playback</div>
-          <div class="chip-row" data-group="studioSpeed">
-            <button type="button" class="chip" data-speed="0.5">0.5x</button>
-            <button type="button" class="chip active" data-speed="1">1x</button>
-            <button type="button" class="chip" data-speed="1.5">1.5x</button>
-            <button type="button" class="chip" data-speed="2">2x</button>
+            <div class="setting-row" style="margin-top:8px;"><label>Kecerahan</label><b id="lblAmBright">0.00</b></div>
+            <input type="range" id="amBright" min="-0.5" max="0.5" step="0.02" value="0" />
+            <div class="setting-row" style="margin-top:6px;"><label>Kontras</label><b id="lblAmContrast">1.00</b></div>
+            <input type="range" id="amContrast" min="0.5" max="1.8" step="0.02" value="1" />
+            <div class="setting-row" style="margin-top:6px;"><label>Saturasi</label><b id="lblAmSat">1.00</b></div>
+            <input type="range" id="amSat" min="0" max="2" step="0.05" value="1" />
+            <div class="setting-row" style="margin-top:6px;"><label>Blur</label><b id="lblAmBlur">0.0</b></div>
+            <input type="range" id="amBlur" min="0" max="10" step="0.5" value="0" />
+            <label class="toggle-line" style="margin-top:8px;"><input type="checkbox" id="amShake" /><span>Camera Shake (Getar)</span></label>
           </div>
         </div>
 
-        <div class="studio-panel" data-spanel="fx">
-          <div class="setting-label">Preset Warna</div>
-          <div class="chip-row" data-group="studioPreset">
-            <button type="button" class="chip active" data-preset="normal">Normal</button>
-            <button type="button" class="chip" data-preset="cinematic">Cinematic</button>
-            <button type="button" class="chip" data-preset="cold">Cold Horror</button>
-            <button type="button" class="chip" data-preset="neon">Neon Pop</button>
-            <button type="button" class="chip" data-preset="vintage">Vintage</button>
-            <button type="button" class="chip" data-preset="bw">B&amp;W</button>
-          </div>
-          <div class="setting-row" style="margin-top:10px;"><label>Kecerahan</label><b id="lblStBright">0.00</b></div>
-          <input type="range" id="stBright" min="-0.5" max="0.5" step="0.02" value="0" />
-          <div class="setting-row" style="margin-top:8px;"><label>Kontras</label><b id="lblStContrast">1.00</b></div>
-          <input type="range" id="stContrast" min="0.5" max="1.8" step="0.02" value="1" />
-          <div class="setting-row" style="margin-top:8px;"><label>Saturasi</label><b id="lblStSat">1.00</b></div>
-          <input type="range" id="stSat" min="0" max="2" step="0.05" value="1" />
-          <div class="setting-row" style="margin-top:8px;"><label>Blur</label><b id="lblStBlur">0.0</b></div>
-          <input type="range" id="stBlur" min="0" max="10" step="0.5" value="0" />
-          <div class="studio-toggle-row">
-            <label class="toggle-line"><input type="checkbox" id="stVignette" /><span>Vignette (Gelap Pinggir)</span></label>
-            <label class="toggle-line"><input type="checkbox" id="stShake" /><span>Camera Shake (Getar)</span></label>
-          </div>
-        </div>
-
-        <div class="studio-panel" data-spanel="text">
-          <div class="setting-label">Teks / Judul Overlay</div>
-          <input type="text" id="stText" class="text-input" maxlength="120" placeholder="Misal: Bab 1 · Bilik Nomor 7" />
-          <div class="setting-label" style="margin-top:10px;">Posisi</div>
-          <div class="chip-row" data-group="studioTextPos">
-            <button type="button" class="chip" data-pos="top">Atas</button>
-            <button type="button" class="chip" data-pos="center">Tengah</button>
-            <button type="button" class="chip active" data-pos="bottom">Bawah</button>
-          </div>
-          <div class="setting-row" style="margin-top:10px;"><label>Ukuran Font</label><b id="lblStTextSize">44px</b></div>
-          <input type="range" id="stTextSize" min="18" max="96" step="2" value="44" />
-          <div class="setting-row" style="margin-top:8px;">
-            <label>Warna Teks</label>
-            <input type="color" id="stTextColor" value="#ffffff" />
-          </div>
-          <div class="setting-row" style="margin-top:8px;"><label>Muncul (detik)</label><b id="lblStTextStart">0.0s</b></div>
-          <input type="range" id="stTextStart" min="0" max="10" step="0.1" value="0" />
-          <div class="setting-row" style="margin-top:8px;"><label>Hilang (detik)</label><b id="lblStTextEnd">10.0s</b></div>
-          <input type="range" id="stTextEnd" min="0" max="10" step="0.1" value="10" />
-          <label class="toggle-line" style="margin-top:8px;"><input type="checkbox" id="stTextShadow" checked /><span>Outline &amp; Bayangan Teks</span></label>
-        </div>
-
-        <div class="studio-panel" data-spanel="audio">
-          <div class="setting-row"><label>Volume Video Asli</label><b id="lblStOrigVol">100%</b></div>
-          <input type="range" id="stOrigVol" min="0" max="2" step="0.05" value="1" />
-          <div class="setting-label" style="margin-top:10px;">Musik Latar (BGM) — Opsional</div>
-          <div class="btn-row" style="margin-top:4px;">
-            <label class="btn secondary small" style="cursor:pointer;text-align:center;">
-              Pilih Audio BGM
-              <input type="file" id="stBgmInput" accept="audio/*" style="display:none;" />
-            </label>
-            <button type="button" id="btnClearBgm" class="btn danger small hidden">Hapus BGM</button>
-          </div>
-          <p class="hint" id="stBgmLabel" style="margin-top:6px;">Belum ada BGM dipilih.</p>
-          <div class="setting-row" style="margin-top:8px;"><label>Volume BGM</label><b id="lblStBgmVol">50%</b></div>
-          <input type="range" id="stBgmVol" min="0" max="1.5" step="0.05" value="0.5" />
-          <div class="setting-row" style="margin-top:8px;"><label>Fade In (Video &amp; Audio)</label><b id="lblStFadeIn">0.0s</b></div>
-          <input type="range" id="stFadeIn" min="0" max="3" step="0.1" value="0" />
-          <div class="setting-row" style="margin-top:8px;"><label>Fade Out (Video &amp; Audio)</label><b id="lblStFadeOut">0.0s</b></div>
-          <input type="range" id="stFadeOut" min="0" max="3" step="0.1" value="0" />
-        </div>
-
-        <div class="studio-export-row">
-          <button type="button" id="btnStudioResetFx" class="btn secondary">Reset Efek</button>
-          <button type="button" id="btnStudioExport" class="btn primary">Ekspor ke Galeri</button>
-        </div>
-        <p class="hint" id="studioStatus" style="margin-top:8px;"></p>
+        <p class="hint" id="amStatus" style="margin-top:8px;"></p>
       </div>
     </section>
 
@@ -524,7 +539,7 @@
     <!-- TAB 6: DOCS -->
     <section id="tab-docs" class="tab-panel">
       <div class="card">
-        <div class="card-title">Panduan Cepat Semua Fitur · v5.0</div>
+        <div class="card-title">Panduan Cepat Semua Fitur · v6.0</div>
         <ul class="guide-list">
           <li><strong>Render:</strong> Pilih mode 3D/2D, atur kecepatan preview, pilih Preset (540p / 720p / 1080p), lalu klik <em>Render MP4</em>. Render punya fitur <em>checkpoint</em> sehingga aman saat pindah aplikasi.</li>
           <li><strong>3D:</strong> Ubah scene lewat <em>Story JSON</em> (mendukung <code>street</code>, <code>lamp</code>, <code>car</code>, <code>tree</code>, <code>rock</code>, <code>particles</code>, <code>glb</code>, <code>hdri</code>).</li>
@@ -573,7 +588,7 @@
       </div>
       <div class="card">
         <div class="card-title">Dokumentasi &amp; Export SKILL.md</div>
-        <p class="hint" style="margin-bottom:10px;">Ringkasan cara kerja <b>Code → Video v5.0</b> yang bisa disalin atau diunduh sebagai file <b><code>SKILL.md</code></b> — berguna buat ditempel ke AI lain biar AI-nya langsung paham format Story JSON 3D &amp; kode Canvas 2D aplikasi ini.</p>
+        <p class="hint" style="margin-bottom:10px;">Ringkasan cara kerja <b>Code → Video v6.0</b> yang bisa disalin atau diunduh sebagai file <b><code>SKILL.md</code></b> — berguna buat ditempel ke AI lain biar AI-nya langsung paham format Story JSON 3D &amp; kode Canvas 2D aplikasi ini.</p>
         <div class="btn-row">
           <button id="btnCopyDocs" class="btn secondary">Salin Markdown</button>
           <button id="btnDownloadSkill" class="btn primary">Unduh SKILL.md</button>
@@ -634,8 +649,67 @@
     </div>
   </div>
 
+
+  <!-- v6.0 Add Layer Sheet -->
+  <div id="amAddSheet" class="pr-modal hidden" role="dialog" aria-modal="true">
+    <div class="pr-modal-card">
+      <div class="pr-modal-head"><span class="pr-badge">Tambah Layer</span><button type="button" id="btnCloseAddSheet" class="pr-close">×</button></div>
+      <div class="btn-row" style="margin-bottom:10px;">
+        <button type="button" id="btnAddTextLayer" class="btn primary small">Teks / Subtitle</button>
+        <label class="btn secondary small" style="text-align:center;cursor:pointer;">Gambar<input type="file" id="amImgInput" accept="image/*" style="display:none;" /></label>
+        <label class="btn secondary small" style="text-align:center;cursor:pointer;">Audio BGM<input type="file" id="amBgmInput" accept="audio/*" style="display:none;" /></label>
+      </div>
+      <div class="setting-label">Bentuk (Shape)</div>
+      <div class="am-shape-grid">
+        <button type="button" class="am-act-btn" data-add-shape="rect">Kotak</button>
+        <button type="button" class="am-act-btn" data-add-shape="circle">Lingkaran</button>
+        <button type="button" class="am-act-btn" data-add-shape="triangle">Segitiga</button>
+        <button type="button" class="am-act-btn" data-add-shape="star">Bintang</button>
+        <button type="button" class="am-act-btn" data-add-shape="heart">Hati</button>
+        <button type="button" class="am-act-btn" data-add-shape="diamond">Berlian</button>
+        <button type="button" class="am-act-btn" data-add-shape="arrow">Panah</button>
+        <button type="button" class="am-act-btn" data-add-shape="plus">Plus</button>
+        <button type="button" class="am-act-btn" data-add-shape="line">Garis</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- v6.0 Project Settings Modal -->
+  <div id="amProjModal" class="pr-modal hidden" role="dialog" aria-modal="true">
+    <div class="pr-modal-card">
+      <div class="pr-modal-head"><span class="pr-badge">Pengaturan Proyek</span><button type="button" id="btnCloseProjModal" class="pr-close">×</button></div>
+      <label class="am-lbl">Nama Proyek</label>
+      <input type="text" id="amCfgName" class="text-input" />
+      <div class="am-grid2" style="margin-top:8px;">
+        <div><label class="am-lbl">Rasio</label><select id="amCfgRatio" class="text-input"><option value="9:16">9:16 (Shorts/TikTok)</option><option value="16:9">16:9 (YouTube)</option><option value="4:5">4:5</option><option value="1:1">1:1</option><option value="4:3">4:3</option></select></div>
+        <div><label class="am-lbl">Resolusi</label><select id="amCfgRes" class="text-input"><option value="360">360p</option><option value="540">540p (SD)</option><option value="720">720p (HD)</option><option value="1080">1080p (FHD)</option></select></div>
+      </div>
+      <div class="am-grid2" style="margin-top:8px;">
+        <div><label class="am-lbl">Frame Rate</label><select id="amCfgFps" class="text-input"><option value="15">15 fps</option><option value="24">24 fps</option><option value="30">30 fps</option><option value="60">60 fps</option></select></div>
+        <div><label class="am-lbl">Latar Belakang</label><select id="amCfgBg" class="text-input"><option value="hitam">Hitam</option><option value="putih">Putih</option><option value="abu">Abu-abu Muda</option><option value="hijau">Hijau</option><option value="biru">Biru</option><option value="transparan">Transparan</option></select></div>
+      </div>
+      <label class="am-lbl" style="margin-top:8px;display:block;">Durasi Proyek (detik)</label>
+      <input type="number" id="amCfgDur" class="text-input" min="1" max="120" step="0.5" value="8" />
+      <button type="button" id="btnApplyProjModal" class="btn primary" style="width:100%;margin-top:12px;">Terapkan</button>
+    </div>
+  </div>
+
+  <!-- v6.0 Export & Bagikan Sheet -->
+  <div id="amExportModal" class="pr-modal hidden" role="dialog" aria-modal="true">
+    <div class="pr-modal-card">
+      <div class="pr-modal-head"><span class="pr-badge">Ekspor &amp; Bagikan</span><button type="button" id="btnCloseExpModal" class="pr-close">×</button></div>
+      <p class="hint" style="margin-bottom:10px;">Semua layer, teks, font, bentuk, keyframe, blend mode &amp; efek dirender pixel-akurat langsung ke FFmpeg Termux.</p>
+      <div class="pr-actions">
+        <button type="button" id="btnAmExportMp4" class="btn primary">Ekspor Video (MP4)</button>
+        <button type="button" id="btnAmExportPng" class="btn secondary">Frame Saat Ini sebagai PNG</button>
+        <button type="button" id="btnAmSaveProj" class="btn secondary">Simpan Proyek (.am.json)</button>
+      </div>
+    </div>
+  </div>
+
   <script src="templates.js"></script>
   <script src="cinema3d.js"></script>
   <script src="app.js"></script>
+  <script src="studio_am.js"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
-const CACHE_NAME = "code-video-v5-0-dmsdev";
-const STATIC_ASSETS = ["/", "/index.html", "/style.css", "/templates.js", "/cinema3d.js", "/story_default.json", "/app.js", "/manifest.json", "/icon.svg"];
+const CACHE_NAME = "code-video-v6-0-dmsdev";
+const STATIC_ASSETS = ["/", "/index.html", "/style.css", "/templates.js", "/cinema3d.js", "/story_default.json", "/app.js", "/studio_am.js", "/manifest.json", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)));
