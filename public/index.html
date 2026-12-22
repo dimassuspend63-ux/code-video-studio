@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f111a" />
-  <title>Code → Video v6.1.1 · AM Layer Studio</title>
+  <title>Code → Video v6.2 · AM Layer Studio</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="style.css" />
@@ -46,7 +46,7 @@
         </span>
         <span class="dev3d-label">DMsDev</span>
       </div>
-      <span class="badge badge-v36">v6.1.1 · Studio</span>
+      <span class="badge badge-v36">v6.2 · Studio</span>
     </div>
   </header>
   <div id="perfHud" class="perf-hud hidden" aria-live="polite"></div>
@@ -353,6 +353,15 @@
           <button type="button" id="btnAmAdd" class="am-add-fab" title="Tambah Layer">+</button>
         </div>
 
+        <!-- v6.2 Auto-Hide Panel: Muncul saat layer dipilih, hilang saat tidak dipilih supaya preview gede -->
+        <div id="amIdleBar" class="am-idle-bar">
+          <span>Tap layer di layar / timeline untuk edit · atau tekan <b>+</b> untuk tambah</span>
+        </div>
+        <div id="amSelectionDeck" class="am-selection-deck hidden">
+          <div class="am-sel-head">
+            <button type="button" id="btnAmDeselect" class="am-back-btn">← Selesai</button>
+            <span class="am-sel-name" id="amSelLayerName">Layer</span>
+          </div>
         <!-- Navigasi Tugas Terpisah (Anti Bingung untuk Pemula) -->
         <div class="am-step-nav" id="amStepNav">
           <button type="button" class="am-step-btn active" data-step="tambah">1. Tambah</button>
@@ -524,6 +533,7 @@
           </div>
         </div>
 
+        </div>
         <div id="amNoLayerHint" class="hidden"></div>
         <div id="amInspectorWrap" class="hidden"></div>
         <p class="hint" id="amStatus" style="margin-top:8px;"></p>
@@ -572,7 +582,7 @@
     <!-- TAB 6: DOCS -->
     <section id="tab-docs" class="tab-panel">
       <div class="card">
-        <div class="card-title">Panduan Cepat Semua Fitur · v6.1.1</div>
+        <div class="card-title">Panduan Cepat Semua Fitur · v6.2</div>
         <ul class="guide-list">
           <li><strong>Render:</strong> Pilih mode 3D/2D, atur kecepatan preview, pilih Preset (540p / 720p / 1080p), lalu klik <em>Render MP4</em>. Render punya fitur <em>checkpoint</em> sehingga aman saat pindah aplikasi.</li>
           <li><strong>3D:</strong> Ubah scene lewat <em>Story JSON</em> (mendukung <code>street</code>, <code>lamp</code>, <code>car</code>, <code>tree</code>, <code>rock</code>, <code>particles</code>, <code>glb</code>, <code>hdri</code>).</li>
@@ -621,7 +631,7 @@
       </div>
       <div class="card">
         <div class="card-title">Dokumentasi &amp; Export SKILL.md</div>
-        <p class="hint" style="margin-bottom:10px;">Ringkasan cara kerja <b>Code → Video v6.1.1</b> yang bisa disalin atau diunduh sebagai file <b><code>SKILL.md</code></b> — berguna buat ditempel ke AI lain biar AI-nya langsung paham format Story JSON 3D &amp; kode Canvas 2D aplikasi ini.</p>
+        <p class="hint" style="margin-bottom:10px;">Ringkasan cara kerja <b>Code → Video v6.2</b> yang bisa disalin atau diunduh sebagai file <b><code>SKILL.md</code></b> — berguna buat ditempel ke AI lain biar AI-nya langsung paham format Story JSON 3D &amp; kode Canvas 2D aplikasi ini.</p>
         <div class="btn-row">
           <button id="btnCopyDocs" class="btn secondary">Salin Markdown</button>
           <button id="btnDownloadSkill" class="btn primary">Unduh SKILL.md</button>

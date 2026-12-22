@@ -1668,3 +1668,57 @@ body.lite-mode .am-add-fab { background:#38bdf8 !important; }
 }
 .am-float-del.hidden { display: none !important; }
 .am-float-del:active { transform: scale(0.96); }
+
+/* === v6.2 AM Auto-Hide Inspector: Preview Gede saat Tidak Pilih Layer === */
+.am-studio-card .am-canvas-wrap {
+  max-height: 440px;
+}
+.am-studio-card .am-canvas-wrap #amCanvas {
+  max-height: 436px;
+}
+.am-studio-card.has-selection .am-canvas-wrap {
+  max-height: 245px;
+}
+.am-studio-card.has-selection .am-canvas-wrap #amCanvas {
+  max-height: 241px;
+}
+.am-idle-bar {
+  text-align: center;
+  font-size: 11px;
+  color: #94a3b8;
+  background: rgba(255,255,255,0.03);
+  border: 1px dashed rgba(255,255,255,0.12);
+  border-radius: 10px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+}
+.am-idle-bar.hidden { display: none !important; }
+.am-selection-deck.hidden { display: none !important; }
+.am-sel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.am-back-btn {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(56,189,248,0.45);
+  background: rgba(56,189,248,0.14);
+  color: #e0f2fe;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.am-sel-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: #f8fafc;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

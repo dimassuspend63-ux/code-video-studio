@@ -452,6 +452,14 @@
     const l = getLayer();
     const fDel = $("btnAmFloatDel");
     if (fDel) fDel.classList.toggle("hidden", !l || isExporting);
+    const card = document.querySelector(".am-studio-card");
+    const deck = $("amSelectionDeck");
+    const idle = $("amIdleBar");
+    const selName = $("amSelLayerName");
+    if (card) card.classList.toggle("has-selection", !!l);
+    if (deck) deck.classList.toggle("hidden", !l);
+    if (idle) idle.classList.toggle("hidden", !!l);
+    if (selName && l) selName.textContent = (l.name || l.text || l.type).slice(0, 26);
     const emptyMsg = $("amNoLayerHint");
     const panelWrap = $("amInspectorWrap");
     const editTextTab = document.querySelector('#amInspectorTabs [data-itool="text"]');
@@ -659,6 +667,13 @@
         canvas.setPointerCapture(e.pointerId);
         return;
       }
+    }
+    // Tap area kosong = sembunyikan panel fitur agar preview jadi gede (ala Alight Motion)
+    if (selectedId !== null) {
+      selectedId = null;
+      renderTimeline();
+      syncInspector();
+      drawFrame(playTime);
     }
   });
 
@@ -1077,7 +1092,7 @@
 
 
   // === v6.1 Guided 4-Step Navigation & Quick Actions ===
-  const switchStep = (step) => {
+  const switchStep = window.__amSwitchStep = (step) => {
     document.querySelectorAll("#amStepNav .am-step-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.step === step);
     });
@@ -1112,6 +1127,17 @@
       e.stopPropagation();
       const delBtn = $("btnAmDel");
       if (delBtn) delBtn.click();
+    };
+  }
+
+
+  const deselBtn = $("btnAmDeselect");
+  if (deselBtn) {
+    deselBtn.onclick = () => {
+      selectedId = null;
+      renderTimeline();
+      syncInspector();
+      drawFrame(playTime);
     };
   }
 
