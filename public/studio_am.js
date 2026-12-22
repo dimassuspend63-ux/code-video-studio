@@ -450,6 +450,8 @@
   // --- Inspector Sync ---
   const syncInspector = () => {
     const l = getLayer();
+    const fDel = $("btnAmFloatDel");
+    if (fDel) fDel.classList.toggle("hidden", !l || isExporting);
     const emptyMsg = $("amNoLayerHint");
     const panelWrap = $("amInspectorWrap");
     const editTextTab = document.querySelector('#amInspectorTabs [data-itool="text"]');
@@ -1102,6 +1104,16 @@
   const qExp = $("btnQuickExport"); if (qExp) qExp.onclick = () => $("amExportModal").classList.remove("hidden");
   const qImg = $("amQuickImg"); if (qImg) qImg.onchange = (e) => { const f = e.target.files; if (f && f[0]) { const dt = new DataTransfer(); dt.items.add(f[0]); $("amImgInput").files = dt.files; $("amImgInput").dispatchEvent(new Event("change")); switchStep("efek"); } };
   const qBgm = $("amQuickBgm"); if (qBgm) qBgm.onchange = (e) => { const f = e.target.files; if (f && f[0]) { const dt = new DataTransfer(); dt.items.add(f[0]); $("amBgmInput").files = dt.files; $("amBgmInput").dispatchEvent(new Event("change")); switchStep("timeline"); } };
+
+
+  const floatDelBtn = $("btnAmFloatDel");
+  if (floatDelBtn) {
+    floatDelBtn.onclick = (e) => {
+      e.stopPropagation();
+      const delBtn = $("btnAmDel");
+      if (delBtn) delBtn.click();
+    };
+  }
 
   // Init
   syncCanvasSize();

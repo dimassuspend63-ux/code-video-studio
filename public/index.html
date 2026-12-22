@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f111a" />
-  <title>Code → Video v6.1 · AM Layer Studio</title>
+  <title>Code → Video v6.1.1 · AM Layer Studio</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="style.css" />
@@ -46,7 +46,7 @@
         </span>
         <span class="dev3d-label">DMsDev</span>
       </div>
-      <span class="badge badge-v36">v6.1 · Studio</span>
+      <span class="badge badge-v36">v6.1.1 · Studio</span>
     </div>
   </header>
   <div id="perfHud" class="perf-hud hidden" aria-live="polite"></div>
@@ -338,6 +338,8 @@
         <!-- Preview selalu terlihat di atas -->
         <div class="am-canvas-wrap" id="amCanvasWrap">
           <canvas id="amCanvas" width="720" height="1280"></canvas>
+          <button type="button" id="btnAmFloatDel" class="am-float-del hidden" title="Hapus Layer Terpilih"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg><span>Hapus</span></button>
+
         </div>
         <div class="am-progress-track"><div class="am-progress-fill" id="amExportBar"></div></div>
 
@@ -570,7 +572,7 @@
     <!-- TAB 6: DOCS -->
     <section id="tab-docs" class="tab-panel">
       <div class="card">
-        <div class="card-title">Panduan Cepat Semua Fitur · v6.1</div>
+        <div class="card-title">Panduan Cepat Semua Fitur · v6.1.1</div>
         <ul class="guide-list">
           <li><strong>Render:</strong> Pilih mode 3D/2D, atur kecepatan preview, pilih Preset (540p / 720p / 1080p), lalu klik <em>Render MP4</em>. Render punya fitur <em>checkpoint</em> sehingga aman saat pindah aplikasi.</li>
           <li><strong>3D:</strong> Ubah scene lewat <em>Story JSON</em> (mendukung <code>street</code>, <code>lamp</code>, <code>car</code>, <code>tree</code>, <code>rock</code>, <code>particles</code>, <code>glb</code>, <code>hdri</code>).</li>
@@ -619,7 +621,7 @@
       </div>
       <div class="card">
         <div class="card-title">Dokumentasi &amp; Export SKILL.md</div>
-        <p class="hint" style="margin-bottom:10px;">Ringkasan cara kerja <b>Code → Video v6.1</b> yang bisa disalin atau diunduh sebagai file <b><code>SKILL.md</code></b> — berguna buat ditempel ke AI lain biar AI-nya langsung paham format Story JSON 3D &amp; kode Canvas 2D aplikasi ini.</p>
+        <p class="hint" style="margin-bottom:10px;">Ringkasan cara kerja <b>Code → Video v6.1.1</b> yang bisa disalin atau diunduh sebagai file <b><code>SKILL.md</code></b> — berguna buat ditempel ke AI lain biar AI-nya langsung paham format Story JSON 3D &amp; kode Canvas 2D aplikasi ini.</p>
         <div class="btn-row">
           <button id="btnCopyDocs" class="btn secondary">Salin Markdown</button>
           <button id="btnDownloadSkill" class="btn primary">Unduh SKILL.md</button>
