@@ -1,6 +1,6 @@
 {
   "name": "code-video-studio",
-  "version": "6.2.2",
+  "version": "6.3.0",
   "description": "Local Termux PWA for rendering 3D Studio (Cinema3D) and 2D Canvas animations to MP4 via Node.js + FFmpeg.",
   "author": "M. Dimas Abdurahman (DMsDev)",
   "license": "MIT",

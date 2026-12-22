@@ -820,14 +820,51 @@ function createServer() {
         const tempOut = path.join(jobDir, "out.mp4");
         const finalOut = path.resolve(OUTPUT_DIR, outName);
 
+        const sourceVideo = body.sourceVideo ? safeName(body.sourceVideo) : "";
+        const sourcePath = sourceVideo ? path.resolve(OUTPUT_DIR, sourceVideo) : "";
+        const bgmDir = path.join(TMP_DIR, "bgm");
+        const jobAudioPath = audioFile ? path.resolve(jobDir, audioFile) : "";
+        const bgmAudioPath = audioFile ? path.resolve(bgmDir, audioFile) : "";
+        const hasJobAudio = Boolean(jobAudioPath && isInside(jobDir, jobAudioPath) && fs.existsSync(jobAudioPath));
+        const hasBgmAudio = Boolean(!hasJobAudio && bgmAudioPath && isInside(bgmDir, bgmAudioPath) && fs.existsSync(bgmAudioPath));
+        const finalAudioPath = hasJobAudio ? jobAudioPath : (hasBgmAudio ? bgmAudioPath : "");
+
+        const probeAudio = (filePath) => new Promise((resolve) => {
+          if (!filePath || !fs.existsSync(filePath)) return resolve(false);
+          try {
+            const p = spawn("ffprobe", ["-v", "error", "-select_streams", "a:0", "-show_entries", "stream=codec_type", "-of", "csv=p=0", filePath]);
+            let txt = "";
+            p.stdout.on("data", (c) => { txt += c.toString("utf8"); });
+            p.on("close", () => resolve(txt.trim().length > 0));
+            p.on("error", () => resolve(false));
+          } catch (_) { resolve(false); }
+        });
+        const hasSrcAudio = Boolean(sourcePath && isInside(OUTPUT_DIR, sourcePath) && await probeAudio(sourcePath));
+
         const args = ["-y", "-framerate", String(fps), "-i", path.join(jobDir, "frame_%05d.jpg")];
-        const audioPath = audioFile ? path.resolve(jobDir, audioFile) : "";
-        if (audioPath && isInside(jobDir, audioPath) && fs.existsSync(audioPath)) {
-          // -af apad prevents video from being cut off if audio is shorter than video
-          args.push("-i", audioPath, "-af", "apad", "-c:a", "aac", "-b:a", "128k", "-shortest");
+        if (hasSrcAudio && finalAudioPath) {
+          const srcOffset = Math.max(0, Number(body.sourceOffset) || 0);
+          if (srcOffset > 0.01) args.push("-ss", srcOffset.toFixed(3));
+          args.push("-i", sourcePath);
+          if (hasBgmAudio) args.push("-stream_loop", "-1");
+          args.push("-i", finalAudioPath);
+          args.push(
+            "-filter_complex",
+            "[0:v]pad=ceil(iw/2)*2:ceil(ih/2)*2[vout];[1:a]volume=1.0[a0];[2:a]volume=0.55[a1];[a0][a1]amix=inputs=2:duration=first:dropout_transition=2,apad[aout]",
+            "-map", "[vout]", "-map", "[aout]",
+            "-c:a", "aac", "-b:a", "128k", "-shortest"
+          );
+        } else if (hasSrcAudio) {
+          const srcOffset = Math.max(0, Number(body.sourceOffset) || 0);
+          if (srcOffset > 0.01) args.push("-ss", srcOffset.toFixed(3));
+          args.push("-i", sourcePath, "-map", "0:v", "-map", "1:a", "-af", "apad", "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2", "-c:a", "aac", "-b:a", "128k", "-shortest");
+        } else if (finalAudioPath) {
+          if (hasBgmAudio) args.push("-stream_loop", "-1");
+          args.push("-i", finalAudioPath, "-af", "apad", "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2", "-c:a", "aac", "-b:a", "128k", "-shortest");
+        } else {
+          args.push("-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2");
         }
         args.push(
-          "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2",
           "-c:v", "libx264",
           "-pix_fmt", "yuv420p",
           "-crf", q.crf,

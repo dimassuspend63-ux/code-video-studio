@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f111a" />
-  <title>Code → Video v6.2.2 · AM Layer Studio</title>
+  <title>Code → Video v6.3 · AM Layer Studio</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="style.css" />
@@ -46,7 +46,7 @@
         </span>
         <span class="dev3d-label">DMsDev</span>
       </div>
-      <span class="badge badge-v36">v6.2.2 · Studio</span>
+      <span class="badge badge-v36">v6.3 · Studio</span>
     </div>
   </header>
   <div id="perfHud" class="perf-hud hidden" aria-live="polite"></div>
@@ -585,7 +585,7 @@
     <!-- TAB 6: DOCS -->
     <section id="tab-docs" class="tab-panel">
       <div class="card">
-        <div class="card-title">Panduan Cepat Semua Fitur · v6.2.2</div>
+        <div class="card-title">Panduan Cepat Semua Fitur · v6.3</div>
         <ul class="guide-list">
           <li><strong>Render:</strong> Pilih mode 3D/2D, atur kecepatan preview, pilih Preset (540p / 720p / 1080p), lalu klik <em>Render MP4</em>. Render punya fitur <em>checkpoint</em> sehingga aman saat pindah aplikasi.</li>
           <li><strong>3D:</strong> Ubah scene lewat <em>Story JSON</em> (mendukung <code>street</code>, <code>lamp</code>, <code>car</code>, <code>tree</code>, <code>rock</code>, <code>particles</code>, <code>glb</code>, <code>hdri</code>).</li>
@@ -634,7 +634,7 @@
       </div>
       <div class="card">
         <div class="card-title">Dokumentasi &amp; Export SKILL.md</div>
-        <p class="hint" style="margin-bottom:10px;">Ringkasan cara kerja <b>Code → Video v6.2.2</b> yang bisa disalin atau diunduh sebagai file <b><code>SKILL.md</code></b> — berguna buat ditempel ke AI lain biar AI-nya langsung paham format Story JSON 3D &amp; kode Canvas 2D aplikasi ini.</p>
+        <p class="hint" style="margin-bottom:10px;">Ringkasan cara kerja <b>Code → Video v6.3</b> yang bisa disalin atau diunduh sebagai file <b><code>SKILL.md</code></b> — berguna buat ditempel ke AI lain biar AI-nya langsung paham format Story JSON 3D &amp; kode Canvas 2D aplikasi ini.</p>
         <div class="btn-row">
           <button id="btnCopyDocs" class="btn secondary">Salin Markdown</button>
           <button id="btnDownloadSkill" class="btn primary">Unduh SKILL.md</button>
@@ -744,7 +744,14 @@
   <div id="amExportModal" class="pr-modal hidden" role="dialog" aria-modal="true">
     <div class="pr-modal-card">
       <div class="pr-modal-head"><span class="pr-badge">Ekspor &amp; Bagikan</span><button type="button" id="btnCloseExpModal" class="pr-close">×</button></div>
-      <p class="hint" style="margin-bottom:10px;">Semua layer, teks, font, bentuk, keyframe, blend mode &amp; efek dirender pixel-akurat langsung ke FFmpeg Termux.</p>
+      <p class="hint" style="margin-bottom:10px;">Semua layer, teks, font, bentuk, keyframe, blend mode, <b>audio asli video + BGM</b> &amp; efek dirender pixel-akurat ke FFmpeg Termux.</p>
+      <label class="am-lbl" style="display:block;margin-bottom:4px;">Kecepatan / FPS Ekspor</label>
+      <select id="amExportFps" class="text-input" style="margin-bottom:10px;">
+        <option value="15">Cepat · 15 fps (paling ngebut di HP)</option>
+        <option value="24" selected>Seimbang · 24 fps (rekomendasi)</option>
+        <option value="30">Halus · 30 fps (lebih lama)</option>
+      </select>
+
       <div class="pr-actions">
         <button type="button" id="btnAmExportMp4" class="btn primary">Ekspor Video (MP4)</button>
         <button type="button" id="btnAmExportPng" class="btn secondary">Frame Saat Ini sebagai PNG</button>

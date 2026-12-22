@@ -1037,28 +1037,33 @@
     expModal.classList.add("hidden");
     const status = $("amStatus");
     const bar = $("amExportBar");
-    const total = Math.max(1, Math.round(project.duration * project.fps));
+    const expFpsEl = $("amExportFps");
+    const exportFps = Math.max(12, Math.min(60, Number(expFpsEl ? expFpsEl.value : project.fps) || 24));
+    const total = Math.max(1, Math.round(project.duration * exportFps));
     const jobId = `am-${Date.now()}`;
     const audioLayer = project.layers.find((l) => l.type === "audio" && !l.hidden && l.bgmFile);
+    const videoLayer = project.layers.find((l) => l.type === "video" && !l.hidden && l.sourceName);
+    const hasVideoLayer = Boolean(videoLayer);
+    const t0 = performance.now();
     try {
       status.textContent = "Menyiapkan ekspor MP4...";
       const startRes = await fetch("/api/render/start", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jobId, fps: project.fps, width: canvas.width, height: canvas.height, frames: total }),
+        body: JSON.stringify({ jobId, fps: exportFps, width: canvas.width, height: canvas.height, frames: total }),
       });
       const sd = await startRes.json();
       if (!startRes.ok) throw new Error(sd.error || "Gagal memulai render.");
 
       for (let i = 0; i < total; i++) {
-        const t = i / project.fps;
+        const t = i / exportFps;
         syncVideoElementsToTime(t);
         // Tiny wait for video frame decode only if video layer present
-        if (project.layers.some((l) => l.type === "video" && !l.hidden)) {
-          await new Promise((r) => setTimeout(r, 12));
+        if (hasVideoLayer) {
+          await new Promise((r) => setTimeout(r, 8));
         }
         drawFrame(t, true);
-        const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.9));
+        const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.82));
         await fetch(`/api/render/frame?jobId=${encodeURIComponent(jobId)}&index=${i}`, {
           method: "POST",
           headers: { "Content-Type": "image/jpeg" },
@@ -1066,14 +1071,14 @@
         });
         const pct = Math.round(((i + 1) / total) * 100);
         if (bar) bar.style.width = `${pct}%`;
-        status.textContent = `Merender layer frame ${i + 1} / ${total} (${pct}%)...`;
+        const elSec = (performance.now() - t0) / 1000; const eta = i > 1 ? Math.round(((elSec / (i + 1)) * (total - i - 1))) : 0; status.textContent = `Ekspor ${i + 1}/${total} (${pct}%) · ${exportFps}fps · sisa ~${eta}d`;
       }
 
       status.textContent = "Menyusun MP4 dengan FFmpeg...";
       const finRes = await fetch("/api/render/finish", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jobId, fps: project.fps, quality: "pro", audioFile: audioLayer ? audioLayer.bgmFile : "", frames: total }),
+        body: JSON.stringify({ jobId, fps: exportFps, quality: "pro", sourceVideo: videoLayer ? videoLayer.sourceName : "", sourceOffset: videoLayer ? (videoLayer.mediaOffset || 0) : 0, audioFile: audioLayer ? audioLayer.bgmFile : "", frames: total }),
       });
       const fd = await finRes.json();
       if (!finRes.ok) throw new Error(fd.error || "FFmpeg gagal.");
