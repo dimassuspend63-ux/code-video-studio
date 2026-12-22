@@ -1722,3 +1722,20 @@ body.lite-mode .am-add-fab { background:#38bdf8 !important; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* === v6.2.1 Fix: Transport & tombol + selalu kelihatan di atas bottom-nav === */
+.am-studio-card .am-canvas-wrap {
+  max-height: clamp(210px, 38vh, 325px) !important;
+}
+.am-studio-card .am-canvas-wrap #amCanvas {
+  max-height: clamp(206px, 37.5vh, 320px) !important;
+}
+.am-studio-card.has-selection .am-canvas-wrap {
+  max-height: 205px !important;
+}
+.am-studio-card.has-selection .am-canvas-wrap #amCanvas {
+  max-height: 201px !important;
+}
+.tab-panel {
+  padding-bottom: 96px;
+}
