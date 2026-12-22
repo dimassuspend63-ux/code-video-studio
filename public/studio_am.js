@@ -181,6 +181,8 @@
   };
 
   const buildFilterString = (l) => {
+    const isNeutral = !l.brightness && (l.contrast ?? 1) === 1 && (l.saturation ?? 1) === 1 && !(l.blur > 0.05) && (!l.preset || l.preset === "normal");
+    if (isNeutral) return "none";
     let f = `brightness(${(1 + (l.brightness || 0)).toFixed(2)}) contrast(${(l.contrast ?? 1).toFixed(2)}) saturate(${(l.saturation ?? 1).toFixed(2)})`;
     if ((l.blur || 0) > 0.05) f += ` blur(${(l.blur * 1.2).toFixed(1)}px)`;
     if (l.preset === "bw") f += " grayscale(1)";
@@ -367,9 +369,10 @@
 
   const tick = (now) => {
     if (!isPlaying) return;
-    const dt = (now - lastTs) / 1000;
+    const elapsed = (now - lastTs) / 1000;
+    if (elapsed < 0.032) { rafId = requestAnimationFrame(tick); return; }
     lastTs = now;
-    playTime += dt;
+    playTime += elapsed;
     if (playTime >= project.duration) {
       playTime = 0;
       syncVideoElementsToTime(0);
@@ -1069,6 +1072,36 @@
       if (bar) bar.style.width = "0%";
     }
   };
+
+
+  // === v6.1 Guided 4-Step Navigation & Quick Actions ===
+  const switchStep = (step) => {
+    document.querySelectorAll("#amStepNav .am-step-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.step === step);
+    });
+    document.querySelectorAll(".am-step-page").forEach((p) => {
+      p.classList.toggle("active", p.dataset.spage === step);
+    });
+  };
+  document.querySelectorAll("#amStepNav .am-step-btn").forEach((b) => {
+    b.onclick = () => switchStep(b.dataset.step);
+  });
+  document.querySelectorAll("#amTextSubTabs .studio-tab").forEach((b) => {
+    b.onclick = () => {
+      document.querySelectorAll("#amTextSubTabs .studio-tab").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      const t = b.dataset.itool;
+      document.querySelectorAll('[data-spage="teks"] .am-ipanel').forEach((p) => {
+        p.classList.toggle("active", p.dataset.ipanel === t);
+      });
+    };
+  });
+  const qGal = $("btnQuickGallery"); if (qGal) qGal.onclick = () => { const g = document.querySelector('.nav-btn[data-tab="gallery"]'); if (g) g.click(); };
+  const qTxt = $("btnQuickText"); if (qTxt) qTxt.onclick = () => { $("btnAddTextLayer").click(); switchStep("teks"); };
+  const qShp = $("btnQuickShape"); if (qShp) qShp.onclick = () => $("amAddSheet").classList.remove("hidden");
+  const qExp = $("btnQuickExport"); if (qExp) qExp.onclick = () => $("amExportModal").classList.remove("hidden");
+  const qImg = $("amQuickImg"); if (qImg) qImg.onchange = (e) => { const f = e.target.files; if (f && f[0]) { const dt = new DataTransfer(); dt.items.add(f[0]); $("amImgInput").files = dt.files; $("amImgInput").dispatchEvent(new Event("change")); switchStep("efek"); } };
+  const qBgm = $("amQuickBgm"); if (qBgm) qBgm.onchange = (e) => { const f = e.target.files; if (f && f[0]) { const dt = new DataTransfer(); dt.items.add(f[0]); $("amBgmInput").files = dt.files; $("amBgmInput").dispatchEvent(new Event("change")); switchStep("timeline"); } };
 
   // Init
   syncCanvasSize();

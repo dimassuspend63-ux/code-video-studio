@@ -1564,3 +1564,86 @@ body.lite-mode .studio-play-btn { background: #2b4f7a !important; }
 .am-swatch { width:24px; height:24px; border-radius:6px; border:1.5px solid rgba(255,255,255,0.28); cursor:pointer; }
 .am-shape-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:6px; }
 body.lite-mode .am-add-fab { background:#38bdf8 !important; }
+
+/* === v6.1 Anti-Lag Optimization (Smooth di Android / 120Hz) === */
+.bottom-nav {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(14, 19, 31, 0.96) !important;
+}
+.bottom-nav::before,
+.bottom-nav::after,
+.nav-liquid-pill::before {
+  animation: none !important;
+}
+.app-header,
+.tab-guide,
+.pr-modal {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.dev-cube-3d,
+.dev-badge-text {
+  animation: none !important;
+}
+
+/* === v6.1 Guided 4-Step Studio Layout === */
+.am-step-nav {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.am-step-btn {
+  padding: 8px 4px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.04);
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.am-step-btn.active {
+  color: #f8fafc;
+  background: linear-gradient(135deg, rgba(56,189,248,0.24), rgba(139,92,246,0.26));
+  border-color: var(--accent-a, #38bdf8);
+}
+.am-step-page { display: none; }
+.am-step-page.active { display: block; }
+.am-guide-box {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #cbd5e1;
+  background: rgba(56,189,248,0.08);
+  border: 1px solid rgba(56,189,248,0.24);
+  border-radius: 10px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+}
+.am-quick-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.am-quick-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.04);
+  color: #f8fafc;
+  text-align: left;
+  cursor: pointer;
+}
+.am-quick-btn b { font-size: 12.5px; }
+.am-quick-btn span { font-size: 10.5px; color: #94a3b8; }
+.am-quick-btn.accent {
+  border-color: rgba(56,189,248,0.45);
+  background: rgba(56,189,248,0.14);
+}
+.am-itabs { grid-template-columns: repeat(3, 1fr); }
+#amTextSubTabs { grid-template-columns: repeat(2, 1fr); }

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f111a" />
-  <title>Code → Video v6.0 · AM Layer Studio</title>
+  <title>Code → Video v6.1 · AM Layer Studio</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="style.css" />
@@ -46,7 +46,7 @@
         </span>
         <span class="dev3d-label">DMsDev</span>
       </div>
-      <span class="badge badge-v36">v6.0 · Studio</span>
+      <span class="badge badge-v36">v6.1 · Studio</span>
     </div>
   </header>
   <div id="perfHud" class="perf-hud hidden" aria-live="polite"></div>
@@ -321,7 +321,7 @@
 
     <!-- TAB 4: GALERI -->
     
-        <!-- TAB STUDIO v6.0: ALIGHT MOTION-STYLE LAYER EDITOR -->
+            <!-- TAB STUDIO v6.1: SPLIT BY TASK & BEGINNER-FRIENDLY -->
     <section id="tab-studio" class="tab-panel">
       <div class="card am-studio-card">
         <div class="am-topbar">
@@ -335,10 +335,10 @@
           </div>
         </div>
 
+        <!-- Preview selalu terlihat di atas -->
         <div class="am-canvas-wrap" id="amCanvasWrap">
           <canvas id="amCanvas" width="720" height="1280"></canvas>
         </div>
-
         <div class="am-progress-track"><div class="am-progress-fill" id="amExportBar"></div></div>
 
         <div class="am-transport">
@@ -351,34 +351,86 @@
           <button type="button" id="btnAmAdd" class="am-add-fab" title="Tambah Layer">+</button>
         </div>
 
-        <div class="am-layer-actions">
-          <button type="button" id="btnAmTrimIn" class="am-act-btn">Trim In</button>
-          <button type="button" id="btnAmSplit" class="am-act-btn">Split</button>
-          <button type="button" id="btnAmTrimOut" class="am-act-btn">Trim Out</button>
-          <button type="button" id="btnAmDup" class="am-act-btn">Duplikat</button>
-          <button type="button" id="btnAmUp" class="am-act-btn">↑</button>
-          <button type="button" id="btnAmDown" class="am-act-btn">↓</button>
-          <button type="button" id="btnAmDel" class="am-act-btn danger">Hapus</button>
+        <!-- Navigasi Tugas Terpisah (Anti Bingung untuk Pemula) -->
+        <div class="am-step-nav" id="amStepNav">
+          <button type="button" class="am-step-btn active" data-step="tambah">1. Tambah</button>
+          <button type="button" class="am-step-btn" data-step="teks">2. Teks</button>
+          <button type="button" class="am-step-btn" data-step="efek">3. Gerak</button>
+          <button type="button" class="am-step-btn" data-step="timeline">4. Layer</button>
         </div>
 
-        <div class="am-timeline-body" id="amTimelineBody">
-          <div class="am-ruler" id="amRuler"><span>0.0s</span><span>4.0s</span><span>8.0s</span></div>
-          <div class="am-playhead" id="amPlayhead"></div>
-          <div class="am-layers-list" id="amLayersList"></div>
+        <!-- LANGKAH 1: TAMBAH MEDIA, TEKS, BENTUK, AUDIO -->
+        <div class="am-step-page active" data-spage="tambah">
+          <div class="am-guide-box">
+            <b>Langkah 1 — Mulai dari sini.</b> Masukkan video hasil render (dari tab <b>Galeri → Edit</b>), atau tekan tombol di bawah untuk menambah <b>Teks</b>, <b>Bentuk</b>, <b>Foto</b>, atau <b>Musik Latar (BGM)</b>.
+          </div>
+          <div class="am-quick-grid">
+            <button type="button" id="btnQuickGallery" class="am-quick-btn"><b>Ambil Video</b><span>Dari tab Galeri</span></button>
+            <button type="button" id="btnQuickText" class="am-quick-btn"><b>+ Teks / Subtitle</b><span>Judul &amp; caption</span></button>
+            <button type="button" id="btnQuickShape" class="am-quick-btn"><b>+ Bentuk / Shape</b><span>Kotak, bintang, dll</span></button>
+            <label class="am-quick-btn" style="cursor:pointer;"><b>+ Foto / Gambar</b><span>Dari penyimpanan HP</span><input type="file" id="amQuickImg" accept="image/*" style="display:none;" /></label>
+            <label class="am-quick-btn" style="cursor:pointer;"><b>+ Musik (BGM)</b><span>MP3 / WAV / M4A</span><input type="file" id="amQuickBgm" accept="audio/*" style="display:none;" /></label>
+            <button type="button" id="btnQuickExport" class="am-quick-btn accent"><b>Ekspor Video</b><span>Simpan MP4 / PNG</span></button>
+          </div>
         </div>
 
-        <div id="amNoLayerHint" class="hint" style="text-align:center;padding:8px 0;">Pilih layer di kanvas atau timeline, atau tekan <b>+</b> untuk menambah Teks, Bentuk, Media, atau Audio.</div>
+        <!-- LANGKAH 2: KHUSUS TEKS, WARNA, BORDER & SHADOW -->
+        <div class="am-step-page" data-spage="teks">
+          <div class="am-guide-box">
+            <b>Langkah 2 — Atur Teks &amp; Tampilan.</b> Klik teks atau bentuk di layar atas dulu supaya terpilih, lalu ubah tulisan, font, ukuran, warna, border, atau bayangan di bawah ini.
+          </div>
+          <div class="studio-tool-tabs am-itabs" id="amTextSubTabs">
+            <button type="button" class="studio-tab active" data-itool="text">Teks</button>
+            <button type="button" class="studio-tab" data-itool="style">Warna &amp; Border</button>
+          </div>
+          <div class="am-ipanel active" data-ipanel="text">
+            <textarea id="amTextInput" class="text-input" rows="2" placeholder="Ketik teks / subtitle di sini..."></textarea>
+            <div class="am-grid2" style="margin-top:8px;">
+              <div>
+                <label class="am-lbl">Jenis Font</label>
+                <select id="amTextFont" class="text-input">
+                  <option value="Roboto, sans-serif">Roboto</option>
+                  <option value="'Open Sans', sans-serif">Open Sans</option>
+                  <option value="Lato, sans-serif">Lato</option>
+                  <option value="Georgia, serif">Serif (Georgia)</option>
+                  <option value="monospace">Monospace</option>
+                </select>
+              </div>
+              <div style="display:flex;gap:6px;align-items:flex-end;">
+                <button type="button" id="amTextBold" class="studio-chip-mini" style="flex:1;height:36px;"><b>B</b></button>
+                <button type="button" id="amTextItalic" class="studio-chip-mini" style="flex:1;height:36px;"><i>I</i></button>
+              </div>
+            </div>
+            <div class="setting-row" style="margin-top:8px;"><label>Ukuran Teks</label><b id="lblAmTextSize">48px</b></div>
+            <input type="range" id="amTextSize" min="16" max="140" step="2" value="48" />
+            <div class="chip-row" id="amTextAlignChips" style="margin-top:8px;">
+              <button type="button" class="chip" data-align="left">Kiri</button>
+              <button type="button" class="chip active" data-align="center">Tengah</button>
+              <button type="button" class="chip" data-align="right">Kanan</button>
+            </div>
+          </div>
+          <div class="am-ipanel" data-ipanel="style">
+            <div class="setting-row"><label>Warna Isi / Teks</label><input type="color" id="amFillColor" value="#38bdf8" /></div>
+            <div class="am-swatches" id="amColorSwatches"></div>
+            <label class="toggle-line" style="margin-top:10px;"><input type="checkbox" id="amStrokeOn" /><span>Stroke / Garis Pinggir</span></label>
+            <div class="setting-row" style="margin-top:6px;"><label>Tebal (<b id="lblAmStrokeWidth">4px</b>)</label><input type="color" id="amStrokeColor" value="#ffffff" /></div>
+            <input type="range" id="amStrokeWidth" min="1" max="20" step="1" value="4" />
+            <label class="toggle-line" style="margin-top:10px;"><input type="checkbox" id="amShadowOn" /><span>Bayangan (Shadow)</span></label>
+            <div class="setting-row" style="margin-top:6px;"><label>Ukuran (<b id="lblAmShadowSize">12px</b>)</label><input type="color" id="amShadowColor" value="#000000" /></div>
+            <input type="range" id="amShadowSize" min="0" max="40" step="1" value="12" />
+          </div>
+        </div>
 
-        <div id="amInspectorWrap" class="hidden">
+        <!-- LANGKAH 3: KHUSUS GERAK (TRANSFORM, KEYFRAME), BLEND & EFEK -->
+        <div class="am-step-page" data-spage="efek">
+          <div class="am-guide-box">
+            <b>Langkah 3 — Gerakkan &amp; Kasih Efek.</b> Seret layer langsung di layar atas, atau pakai <b>◆ Keyframe</b> di 2 waktu berbeda agar objek bergerak otomatis.
+          </div>
           <div class="studio-tool-tabs am-itabs" id="amInspectorTabs">
             <button type="button" class="studio-tab active" data-itool="transform">Transform</button>
-            <button type="button" class="studio-tab" data-itool="text">Teks</button>
             <button type="button" class="studio-tab" data-itool="blend">Blend</button>
-            <button type="button" class="studio-tab" data-itool="style">Border</button>
-            <button type="button" class="studio-tab" data-itool="fx">Efek</button>
+            <button type="button" class="studio-tab" data-itool="fx">Efek Warna</button>
           </div>
-
-          <!-- Move & Transform + Keyframe + Easing -->
           <div class="am-ipanel active" data-ipanel="transform">
             <div class="am-grid2">
               <div><label class="am-lbl">Posisi X</label><input type="number" id="amPosX" class="text-input am-num" value="0" /></div>
@@ -413,38 +465,8 @@
               <button type="button" class="chip" data-ease="bounce">Bounce</button>
             </div>
           </div>
-
-          <!-- Edit Teks -->
-          <div class="am-ipanel" data-ipanel="text">
-            <textarea id="amTextInput" class="text-input" rows="2" placeholder="Ketik teks / subtitle..."></textarea>
-            <div class="am-grid2" style="margin-top:8px;">
-              <div>
-                <label class="am-lbl">Font</label>
-                <select id="amTextFont" class="text-input">
-                  <option value="Roboto, sans-serif">Roboto</option>
-                  <option value="'Open Sans', sans-serif">Open Sans</option>
-                  <option value="Lato, sans-serif">Lato</option>
-                  <option value="Georgia, serif">Serif (Georgia)</option>
-                  <option value="monospace">Monospace</option>
-                </select>
-              </div>
-              <div style="display:flex;gap:6px;align-items:flex-end;">
-                <button type="button" id="amTextBold" class="studio-chip-mini" style="flex:1;height:36px;"><b>B</b></button>
-                <button type="button" id="amTextItalic" class="studio-chip-mini" style="flex:1;height:36px;"><i>I</i></button>
-              </div>
-            </div>
-            <div class="setting-row" style="margin-top:8px;"><label>Ukuran</label><b id="lblAmTextSize">48px</b></div>
-            <input type="range" id="amTextSize" min="16" max="140" step="2" value="48" />
-            <div class="chip-row" id="amTextAlignChips" style="margin-top:8px;">
-              <button type="button" class="chip" data-align="left">Kiri</button>
-              <button type="button" class="chip active" data-align="center">Tengah</button>
-              <button type="button" class="chip" data-align="right">Kanan</button>
-            </div>
-          </div>
-
-          <!-- Blending & Opacity -->
           <div class="am-ipanel" data-ipanel="blend">
-            <div class="setting-row"><label>Opacity</label><b id="lblAmOpacity">100%</b></div>
+            <div class="setting-row"><label>Transparansi (Opacity)</label><b id="lblAmOpacity">100%</b></div>
             <input type="range" id="amOpacity" min="0" max="100" step="1" value="100" />
             <div class="setting-label" style="margin-top:10px;">Blend Mode</div>
             <select id="amBlend" class="text-input">
@@ -458,20 +480,6 @@
               <option value="hue">Warna (Hue)</option>
             </select>
           </div>
-
-          <!-- Color, Border & Shadow -->
-          <div class="am-ipanel" data-ipanel="style">
-            <div class="setting-row"><label>Warna Isi / Teks</label><input type="color" id="amFillColor" value="#38bdf8" /></div>
-            <div class="am-swatches" id="amColorSwatches"></div>
-            <label class="toggle-line" style="margin-top:10px;"><input type="checkbox" id="amStrokeOn" /><span>Stroke / Border</span></label>
-            <div class="setting-row" style="margin-top:6px;"><label>Tebal (<b id="lblAmStrokeWidth">4px</b>)</label><input type="color" id="amStrokeColor" value="#ffffff" /></div>
-            <input type="range" id="amStrokeWidth" min="1" max="20" step="1" value="4" />
-            <label class="toggle-line" style="margin-top:10px;"><input type="checkbox" id="amShadowOn" /><span>Bayangan (Shadow)</span></label>
-            <div class="setting-row" style="margin-top:6px;"><label>Ukuran (<b id="lblAmShadowSize">12px</b>)</label><input type="color" id="amShadowColor" value="#000000" /></div>
-            <input type="range" id="amShadowSize" min="0" max="40" step="1" value="12" />
-          </div>
-
-          <!-- FX -->
           <div class="am-ipanel" data-ipanel="fx">
             <div class="chip-row" id="amFxPresets">
               <button type="button" class="chip active" data-preset="normal">Normal</button>
@@ -493,6 +501,29 @@
           </div>
         </div>
 
+        <!-- LANGKAH 4: KHUSUS TIMELINE, URUTAN & POTONG LAYER -->
+        <div class="am-step-page" data-spage="timeline">
+          <div class="am-guide-box">
+            <b>Langkah 4 — Atur Durasi &amp; Urutan Layer.</b> Geser garis hijau untuk pindah detik, tap baris layer untuk memilih, lalu pakai <b>Trim In / Split / Trim Out / Duplikat / Hapus</b>.
+          </div>
+          <div class="am-layer-actions">
+            <button type="button" id="btnAmTrimIn" class="am-act-btn">Trim In</button>
+            <button type="button" id="btnAmSplit" class="am-act-btn">Split</button>
+            <button type="button" id="btnAmTrimOut" class="am-act-btn">Trim Out</button>
+            <button type="button" id="btnAmDup" class="am-act-btn">Duplikat</button>
+            <button type="button" id="btnAmUp" class="am-act-btn">↑</button>
+            <button type="button" id="btnAmDown" class="am-act-btn">↓</button>
+            <button type="button" id="btnAmDel" class="am-act-btn danger">Hapus</button>
+          </div>
+          <div class="am-timeline-body" id="amTimelineBody">
+            <div class="am-ruler" id="amRuler"><span>0.0s</span><span>4.0s</span><span>8.0s</span></div>
+            <div class="am-playhead" id="amPlayhead"></div>
+            <div class="am-layers-list" id="amLayersList"></div>
+          </div>
+        </div>
+
+        <div id="amNoLayerHint" class="hidden"></div>
+        <div id="amInspectorWrap" class="hidden"></div>
         <p class="hint" id="amStatus" style="margin-top:8px;"></p>
       </div>
     </section>
@@ -539,7 +570,7 @@
     <!-- TAB 6: DOCS -->
     <section id="tab-docs" class="tab-panel">
       <div class="card">
-        <div class="card-title">Panduan Cepat Semua Fitur · v6.0</div>
+        <div class="card-title">Panduan Cepat Semua Fitur · v6.1</div>
         <ul class="guide-list">
           <li><strong>Render:</strong> Pilih mode 3D/2D, atur kecepatan preview, pilih Preset (540p / 720p / 1080p), lalu klik <em>Render MP4</em>. Render punya fitur <em>checkpoint</em> sehingga aman saat pindah aplikasi.</li>
           <li><strong>3D:</strong> Ubah scene lewat <em>Story JSON</em> (mendukung <code>street</code>, <code>lamp</code>, <code>car</code>, <code>tree</code>, <code>rock</code>, <code>particles</code>, <code>glb</code>, <code>hdri</code>).</li>
@@ -588,7 +619,7 @@
       </div>
       <div class="card">
         <div class="card-title">Dokumentasi &amp; Export SKILL.md</div>
-        <p class="hint" style="margin-bottom:10px;">Ringkasan cara kerja <b>Code → Video v6.0</b> yang bisa disalin atau diunduh sebagai file <b><code>SKILL.md</code></b> — berguna buat ditempel ke AI lain biar AI-nya langsung paham format Story JSON 3D &amp; kode Canvas 2D aplikasi ini.</p>
+        <p class="hint" style="margin-bottom:10px;">Ringkasan cara kerja <b>Code → Video v6.1</b> yang bisa disalin atau diunduh sebagai file <b><code>SKILL.md</code></b> — berguna buat ditempel ke AI lain biar AI-nya langsung paham format Story JSON 3D &amp; kode Canvas 2D aplikasi ini.</p>
         <div class="btn-row">
           <button id="btnCopyDocs" class="btn secondary">Salin Markdown</button>
           <button id="btnDownloadSkill" class="btn primary">Unduh SKILL.md</button>
