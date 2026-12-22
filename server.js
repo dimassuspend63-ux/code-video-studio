@@ -924,6 +924,200 @@ function createServer() {
         }
         return sendJson(res, 200, { ok: true, removed });
       }
+
+      // === v5.0 Studio Editor (AM/AE-style post-render FFmpeg pipeline) ===
+      if (req.method === "POST" && pathname === "/api/editor/upload-bgm") {
+        const rawName = String(req.headers["x-filename"] || "bgm.mp3");
+        const ext = path.extname(rawName).toLowerCase();
+        const allowed = new Set([".mp3", ".wav", ".m4a", ".ogg", ".aac", ".flac"]);
+        if (!allowed.has(ext)) {
+          return sendJson(res, 400, { error: "Format audio harus mp3/wav/m4a/ogg/aac/flac." });
+        }
+        const buf = await readRawBody(req, 30 * 1024 * 1024);
+        if (!buf.length) return sendJson(res, 400, { error: "File BGM kosong." });
+        const bgmDir = path.join(TMP_DIR, "bgm");
+        fs.mkdirSync(bgmDir, { recursive: true });
+        const fileName = `bgm-${Date.now()}${ext}`;
+        fs.writeFileSync(path.join(bgmDir, fileName), buf);
+        return sendJson(res, 200, { ok: true, bgmFile: fileName, size: buf.length });
+      }
+
+      if (req.method === "POST" && pathname === "/api/editor/export") {
+        const raw = await readRawBody(req, 256 * 1024);
+        const body = JSON.parse(raw.toString("utf8") || "{}");
+        const srcName = safeName(body.source || "");
+        const srcPath = path.resolve(OUTPUT_DIR, srcName);
+        if (!srcName || !isInside(OUTPUT_DIR, srcPath) || !fs.existsSync(srcPath)) {
+          return sendJson(res, 404, { error: "Video sumber tidak ditemukan." });
+        }
+
+        const trimStart = Math.max(0, Number(body.trimStart) || 0);
+        const trimEnd = Math.max(0, Number(body.trimEnd) || 0);
+        const speed = Math.min(2.5, Math.max(0.25, Number(body.speed) || 1));
+        const brightness = Math.min(1, Math.max(-1, Number(body.brightness) || 0));
+        const contrast = Math.min(3, Math.max(0.2, Number(body.contrast) || 1));
+        const saturation = Math.min(3, Math.max(0, Number(body.saturation) || 1));
+        const blur = Math.min(20, Math.max(0, Number(body.blur) || 0));
+        const vignette = Boolean(body.vignette);
+        const shake = Boolean(body.shake);
+        const preset = String(body.preset || "normal");
+        const text = String(body.text || "").trim().slice(0, 120);
+        const textPos = String(body.textPos || "bottom");
+        const textColor = /^#[0-9a-fA-F]{6}$/.test(String(body.textColor || "")) ? body.textColor : "#ffffff";
+        const textSize = Math.min(120, Math.max(16, Math.round(Number(body.textSize) || 44)));
+        const textStart = Math.max(0, Number(body.textStart) || 0);
+        const textEnd = Math.max(0, Number(body.textEnd) || 0);
+        const textShadow = body.textShadow !== false;
+        const origVol = Math.min(2, Math.max(0, body.origVol === undefined ? 1 : Number(body.origVol)));
+        const bgmVol = Math.min(2, Math.max(0, body.bgmVol === undefined ? 0.5 : Number(body.bgmVol)));
+        const fadeIn = Math.min(5, Math.max(0, Number(body.fadeIn) || 0));
+        const fadeOut = Math.min(5, Math.max(0, Number(body.fadeOut) || 0));
+        const bgmFile = safeName(body.bgmFile || "");
+        const bgmPath = bgmFile ? path.resolve(TMP_DIR, "bgm", bgmFile) : "";
+        const hasBgm = Boolean(bgmFile && isInside(path.join(TMP_DIR, "bgm"), bgmPath) && fs.existsSync(bgmPath));
+
+        const outName = `edited-${Date.now()}.mp4`;
+        const finalOut = path.resolve(OUTPUT_DIR, outName);
+        const tempOut = path.resolve(TMP_DIR, `export-${Date.now()}.mp4`);
+        fs.mkdirSync(OUTPUT_DIR, { recursive: true });
+        fs.mkdirSync(TMP_DIR, { recursive: true });
+
+        // Check if drawtext filter exists in Termux FFmpeg
+        const checkDrawtext = () => new Promise((resolve) => {
+          try {
+            const p = spawn("ffmpeg", ["-hide_banner", "-filters"]);
+            let txt = "";
+            p.stdout.on("data", (c) => { txt += c.toString("utf8"); });
+            p.on("close", () => resolve(/drawtext/.test(txt)));
+            p.on("error", () => resolve(false));
+          } catch (_) {
+            resolve(false);
+          }
+        });
+        const hasDrawtext = text ? await checkDrawtext() : false;
+
+        // Build video filters
+        const vf = [];
+        if (Math.abs(speed - 1) > 0.01) {
+          vf.push(`setpts=${(1 / speed).toFixed(4)}*PTS`);
+        }
+        // Color adjustments + presets
+        let eqB = brightness, eqC = contrast, eqS = saturation;
+        if (preset === "bw") { eqS = 0; }
+        else if (preset === "vintage") { eqC *= 0.95; eqS *= 0.72; vf.push("colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131"); }
+        else if (preset === "cold") { eqC *= 1.12; eqS *= 0.78; vf.push("colorbalance=bs=0.18:bm=0.08:rs=-0.08"); }
+        else if (preset === "neon") { eqC *= 1.18; eqS *= 1.38; }
+        else if (preset === "cinematic") { eqC *= 1.1; eqS *= 0.92; eqB -= 0.03; }
+
+        if (Math.abs(eqB) > 0.005 || Math.abs(eqC - 1) > 0.005 || Math.abs(eqS - 1) > 0.005) {
+          vf.push(`eq=brightness=${eqB.toFixed(3)}:contrast=${eqC.toFixed(3)}:saturation=${eqS.toFixed(3)}`);
+        }
+        if (blur > 0.1) {
+          const b = Math.min(10, blur / 2);
+          vf.push(`boxblur=${b.toFixed(1)}:1`);
+        }
+        if (vignette) {
+          vf.push("vignette=PI/4");
+        }
+        if (shake) {
+          vf.push("scale=iw*1.06:ih*1.06,crop=iw/1.06:ih/1.06:x='(iw-ow)/2+sin(t*28)*8':y='(ih-oh)/2+cos(t*34)*8'");
+        }
+        if (fadeIn > 0.05) {
+          vf.push(`fade=t=in:st=0:d=${fadeIn.toFixed(2)}`);
+        }
+        const estDur = trimEnd > trimStart ? (trimEnd - trimStart) / speed : 0;
+        if (fadeOut > 0.05 && estDur > fadeOut + 0.1) {
+          vf.push(`fade=t=out:st=${(estDur - fadeOut).toFixed(2)}:d=${fadeOut.toFixed(2)}`);
+        }
+        if (text && hasDrawtext) {
+          const safeText = text.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/:/g, "\\:").replace(/%/g, "\\%");
+          const yExpr = textPos === "top" ? "h*0.10" : (textPos === "center" ? "(h-text_h)/2" : "h*0.80-text_h");
+          const enableExpr = textEnd > textStart ? `:enable='between(t,${textStart.toFixed(2)},${textEnd.toFixed(2)})'` : "";
+          const shadowPart = textShadow ? ":shadowcolor=black@0.75:shadowx=2:shadowy=2:borderw=2:bordercolor=black@0.6" : "";
+          vf.push(`drawtext=text='${safeText}':fontcolor=${textColor}:fontsize=${textSize}:x=(w-text_w)/2:y=${yExpr}${shadowPart}${enableExpr}`);
+        }
+
+        // Probe whether source video has an audio stream
+        const probeHasAudio = () => new Promise((resolve) => {
+          try {
+            const p = spawn("ffprobe", ["-v", "error", "-select_streams", "a:0", "-show_entries", "stream=codec_type", "-of", "csv=p=0", srcPath]);
+            let txt = "";
+            p.stdout.on("data", (c) => { txt += c.toString("utf8"); });
+            p.on("close", () => resolve(txt.trim().length > 0));
+            p.on("error", () => resolve(false));
+          } catch (_) {
+            resolve(false);
+          }
+        });
+        const srcHasAudio = await probeHasAudio();
+
+        const args = ["-y"];
+        if (trimStart > 0.01) args.push("-ss", trimStart.toFixed(3));
+        args.push("-i", srcPath);
+        if (trimEnd > trimStart + 0.05) args.push("-t", (trimEnd - trimStart).toFixed(3));
+        if (hasBgm) {
+          args.push("-stream_loop", "-1", "-i", bgmPath);
+        }
+
+        // Build atempo chain for speed
+        const buildAtempo = (spd) => {
+          const parts = [];
+          let rem = spd;
+          while (rem > 2.0) { parts.push("atempo=2.0"); rem /= 2.0; }
+          while (rem < 0.5) { parts.push("atempo=0.5"); rem /= 0.5; }
+          if (Math.abs(rem - 1.0) > 0.01) parts.push(`atempo=${rem.toFixed(3)}`);
+          return parts;
+        };
+
+        const filterParts = [];
+        if (vf.length) filterParts.push(`[0:v]${vf.join(",")}[vout]`);
+        else filterParts.push(`[0:v]null[vout]`);
+
+        let mapAudio = false;
+        if (hasBgm && srcHasAudio && origVol > 0.01) {
+          const a0 = [...buildAtempo(speed), `volume=${origVol.toFixed(2)}`].join(",");
+          const a1 = [`volume=${bgmVol.toFixed(2)}`];
+          if (fadeIn > 0.05) a1.push(`afade=t=in:st=0:d=${fadeIn.toFixed(2)}`);
+          if (fadeOut > 0.05 && estDur > fadeOut + 0.1) a1.push(`afade=t=out:st=${(estDur - fadeOut).toFixed(2)}:d=${fadeOut.toFixed(2)}`);
+          filterParts.push(`[0:a]${a0}[a0]`);
+          filterParts.push(`[1:a]${a1.join(",")}[a1]`);
+          filterParts.push(`[a0][a1]amix=inputs=2:duration=first:dropout_transition=2[aout]`);
+          mapAudio = true;
+        } else if (hasBgm) {
+          const a1 = [`volume=${bgmVol.toFixed(2)}`];
+          if (fadeIn > 0.05) a1.push(`afade=t=in:st=0:d=${fadeIn.toFixed(2)}`);
+          if (fadeOut > 0.05 && estDur > fadeOut + 0.1) a1.push(`afade=t=out:st=${(estDur - fadeOut).toFixed(2)}:d=${fadeOut.toFixed(2)}`);
+          filterParts.push(`[1:a]${a1.join(",")}[aout]`);
+          mapAudio = true;
+        } else if (srcHasAudio) {
+          const a0 = [...buildAtempo(speed), `volume=${origVol.toFixed(2)}`];
+          if (fadeIn > 0.05) a0.push(`afade=t=in:st=0:d=${fadeIn.toFixed(2)}`);
+          if (fadeOut > 0.05 && estDur > fadeOut + 0.1) a0.push(`afade=t=out:st=${(estDur - fadeOut).toFixed(2)}:d=${fadeOut.toFixed(2)}`);
+          filterParts.push(`[0:a]${a0.join(",")}[aout]`);
+          mapAudio = true;
+        }
+
+        args.push("-filter_complex", filterParts.join(";"), "-map", "[vout]");
+        if (mapAudio) args.push("-map", "[aout]", "-c:a", "aac", "-b:a", "128k");
+        else args.push("-an");
+        args.push("-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p", "-shortest", "-movflags", "+faststart", tempOut);
+
+        const jobId = `edit-${Date.now()}`;
+        try {
+          await runFfmpeg(jobId, args);
+          if (!fs.existsSync(tempOut)) throw new Error("Export MP4 gagal terbentuk.");
+          fs.renameSync(tempOut, finalOut);
+          const stat = fs.statSync(finalOut);
+          const note = (text && !hasDrawtext)
+            ? "Catatan: FFmpeg di HP ini tanpa libfreetype, jadi teks overlay tidak di-burn ke MP4 (efek warna, trim, speed, & audio tetap diterapkan)."
+            : "";
+          return sendJson(res, 200, { ok: true, name: outName, size: stat.size, url: `/outputs/${outName}`, note });
+        } catch (err) {
+          try { if (fs.existsSync(tempOut)) fs.unlinkSync(tempOut); } catch (_) {}
+          return sendJson(res, 500, { error: err.message });
+        }
+      }
+
       if (req.method === "GET" && pathname === "/api/gallery") {
         return sendJson(res, 200, { videos: listVideos() });
       }

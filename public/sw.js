@@ -1,4 +1,4 @@
-const CACHE_NAME = "code-video-v4-7-dmsdev";
+const CACHE_NAME = "code-video-v5-0-dmsdev";
 const STATIC_ASSETS = ["/", "/index.html", "/style.css", "/templates.js", "/cinema3d.js", "/story_default.json", "/app.js", "/manifest.json", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
