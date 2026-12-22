@@ -816,7 +816,22 @@ function createServer() {
         const fps = Math.max(12, Math.min(60, Number(body.fps) || 24));
         const q = QUALITY_MAP[String(body.quality || "medium").toLowerCase()] || QUALITY_MAP.medium;
         const audioFile = body.audioFile ? safeName(body.audioFile) : "";
-        const outName = `video-${Date.now()}.mp4`;
+        const slugTitle = String(body.title || "")
+          .replace(/\.[^./\\]+$/, "")
+          .replace(/[^a-zA-Z0-9\s_-]/g, " ")
+          .trim()
+          .replace(/[\s_]+/g, "-")
+          .replace(/-+/g, "-")
+          .replace(/^-|-$/g, "")
+          .slice(0, 48) || "video";
+        const _d = new Date();
+        const _p2 = (n) => String(n).padStart(2, "0");
+        const stamp = `${_d.getFullYear()}${_p2(_d.getMonth() + 1)}${_p2(_d.getDate())}-${_p2(_d.getHours())}${_p2(_d.getMinutes())}`;
+        let outName = `${slugTitle}_${stamp}.mp4`;
+        let dup = 2;
+        while (fs.existsSync(path.resolve(OUTPUT_DIR, outName)) && dup < 999) {
+          outName = `${slugTitle}_${stamp}-${dup++}.mp4`;
+        }
         const tempOut = path.join(jobDir, "out.mp4");
         const finalOut = path.resolve(OUTPUT_DIR, outName);
 

@@ -571,7 +571,21 @@
       const fin = await fetch("/api/render/finish", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jobId: createdJobId, fps: snapFps, quality: snapQuality, audioFile: audioFileName, frames: total }),
+        body: JSON.stringify({
+          jobId: createdJobId,
+          fps: snapFps,
+          quality: snapQuality,
+          audioFile: audioFileName,
+          frames: total,
+          title: (() => {
+            if (snapMode === "3d") return (c3d && c3d.story && c3d.story.title) ? String(c3d.story.title) : "3D-Studio";
+            const src = ($("codeEditor") && $("codeEditor").value) || "";
+            const m = src.match(/\btitle\s*:\s*["'`]([^"'`\n]{2,80})["'`]/);
+            if (m && m[1]) return m[1].trim();
+            if (state.audioFile && state.audioFile.name) return state.audioFile.name.replace(/\.[^.]+$/, "");
+            return "2D-Canvas";
+          })(),
+        }),
         signal: activeAbort.signal,
       });
       const fd = await fin.json().catch(() => ({}));

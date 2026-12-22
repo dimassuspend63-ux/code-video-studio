@@ -1078,7 +1078,18 @@
       const finRes = await fetch("/api/render/finish", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jobId, fps: exportFps, quality: "pro", sourceVideo: videoLayer ? videoLayer.sourceName : "", sourceOffset: videoLayer ? (videoLayer.mediaOffset || 0) : 0, audioFile: audioLayer ? audioLayer.bgmFile : "", frames: total }),
+        body: JSON.stringify({
+          jobId,
+          fps: exportFps,
+          quality: "pro",
+          sourceVideo: videoLayer ? videoLayer.sourceName : "",
+          sourceOffset: videoLayer ? (videoLayer.mediaOffset || 0) : 0,
+          audioFile: audioLayer ? audioLayer.bgmFile : "",
+          frames: total,
+          title: (project && project.name && project.name !== "Proyek Baru")
+            ? project.name
+            : (videoLayer && videoLayer.sourceName ? "Edit-" + videoLayer.sourceName.replace(/\.[^.]+$/, "") : (project.name || "Motion-Studio")),
+        }),
       });
       const fd = await finRes.json();
       if (!finRes.ok) throw new Error(fd.error || "FFmpeg gagal.");
